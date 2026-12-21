@@ -63,13 +63,27 @@ class RoutineMateRoot extends StatefulWidget {
   State<RoutineMateRoot> createState() => _RoutineMateRootState();
 }
 
-class _RoutineMateRootState extends State<RoutineMateRoot> {
+class _RoutineMateRootState extends State<RoutineMateRoot>
+    with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.system;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _restoreTheme();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Keep the toggle icon right when the phone switches light/dark itself.
+  @override
+  void didChangePlatformBrightness() {
+    if (_themeMode == ThemeMode.system) setState(() {});
   }
 
   Future<void> _restoreTheme() async {
@@ -81,10 +95,18 @@ class _RoutineMateRootState extends State<RoutineMateRoot> {
     });
   }
 
+  /// True when the app is actually showing dark colours, including when it
+  /// follows a phone that is set to dark mode.
+  bool get _isDark {
+    if (_themeMode == ThemeMode.system) {
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
+    }
+    return _themeMode == ThemeMode.dark;
+  }
+
   Future<void> _toggleTheme() async {
-    final next = _themeMode == ThemeMode.dark
-        ? ThemeMode.light
-        : ThemeMode.dark;
+    final next = _isDark ? ThemeMode.light : ThemeMode.dark;
     setState(() => _themeMode = next);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -104,7 +126,7 @@ class _RoutineMateRootState extends State<RoutineMateRoot> {
       home: RoutineMateApp(
         apiRepository: widget.apiRepository,
         authRepository: widget.authRepository,
-        isDarkMode: _themeMode == ThemeMode.dark,
+        isDarkMode: _isDark,
         onToggleTheme: _toggleTheme,
       ),
     );

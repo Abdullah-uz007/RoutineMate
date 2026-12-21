@@ -36,6 +36,12 @@ class RoutineData {
   int durationMinutes;
   String emoji;
 
+  static const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  /// Whether this routine is scheduled on [date]'s weekday.
+  bool occursOn(DateTime date) =>
+      repeatDays.contains(weekdayNames[date.weekday - 1]);
+
   static int _idCounter = 0;
   static String _newId() =>
       '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
@@ -75,6 +81,12 @@ abstract final class _StorageKeys {
   static const history = 'routinemate_daily_history';
 }
 
+bool _isSameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+List<RoutineData> _routinesOn(List<RoutineData> routines, DateTime date) =>
+    routines.where((routine) => routine.occursOn(date)).toList();
+
 String _dateKey(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
@@ -96,7 +108,8 @@ class RoutineMateApp extends StatefulWidget {
   State<RoutineMateApp> createState() => _RoutineMateAppState();
 }
 
-class _RoutineMateAppState extends State<RoutineMateApp> {
+class _RoutineMateAppState extends State<RoutineMateApp>
+    with WidgetsBindingObserver {
   bool _signedIn = false;
   int _tab = 0;
   final List<RoutineData> _routines = [];
@@ -104,15 +117,58 @@ class _RoutineMateAppState extends State<RoutineMateApp> {
   String? _routineError;
   DateTime _selectedDate = DateTime.now();
   Map<String, int> _history = {};
+  String _currentDay = _dateKey(DateTime.now());
+  Timer? _midnightTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _signedIn = widget.authRepository?.currentUser != null;
     if (_signedIn) {
       _loadRoutines();
     }
     _restoreDailyProgress();
+    _scheduleMidnightReset();
+  }
+
+  @override
+  void dispose() {
+    _midnightTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Phones pause timers in the background, so also check when the app returns.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _rollOverIfNewDay();
+  }
+
+  void _scheduleMidnightReset() {
+    _midnightTimer?.cancel();
+    final now = DateTime.now();
+    final nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      _rollOverIfNewDay,
+    );
+  }
+
+  /// Starts a fresh day: every routine is unticked and the garden regrows.
+  Future<void> _rollOverIfNewDay() async {
+    final today = _dateKey(DateTime.now());
+    if (today != _currentDay && mounted) {
+      setState(() {
+        _currentDay = today;
+        _selectedDate = DateTime.now();
+        for (final routine in _routines) {
+          routine.done = false;
+        }
+      });
+      await _restoreDailyProgress();
+    }
+    _scheduleMidnightReset();
   }
 
   Future<void> _restoreDailyProgress() async {
@@ -150,8 +206,9 @@ class _RoutineMateAppState extends State<RoutineMateApp> {
     );
 
     // Record today's completion % so the weekly chart shows real history.
-    final done = _routines.where((routine) => routine.done).length;
-    final percent = _routines.isEmpty ? 0 : done * 100 ~/ _routines.length;
+    final todays = _routinesOn(_routines, DateTime.now());
+    final done = todays.where((routine) => routine.done).length;
+    final percent = todays.isEmpty ? 0 : done * 100 ~/ todays.length;
     final history = Map<String, int>.from(_history)..[dateKey] = percent;
     final keys = history.keys.toList()..sort();
     for (final old in keys.take(math.max(0, keys.length - 30))) {
@@ -379,18 +436,24 @@ class _RoutineMateAppState extends State<RoutineMateApp> {
           );
         },
         onAdd: () => _openAdd(),
-        onSignOut: () {
-          () async {
+        onSignOut: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          try {
             await widget.authRepository?.signOut();
-            if (!mounted) return;
-            setState(() {
-              _signedIn = false;
-              _tab = 0;
-              _routines.clear();
-              _routineError = null;
-            });
-          }();
-          ScaffoldMessenger.of(context).showSnackBar(
+          } catch (_) {
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Sign out failed. Try again.')),
+            );
+            return;
+          }
+          if (!mounted) return;
+          setState(() {
+            _signedIn = false;
+            _tab = 0;
+            _routines.clear();
+            _routineError = null;
+          });
+          messenger.showSnackBar(
             const SnackBar(content: Text('Signed out successfully')),
           );
         },
@@ -1354,6 +1417,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final isToday = _isSameDay(selectedDate, now);
+    final dayRoutines = _routinesOn(routines, selectedDate);
+    final todayRoutines = _routinesOn(routines, now);
     final dateLabel = [
       'Mon',
       'Tue',
@@ -1509,12 +1576,23 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(height: 12),
           SkyGardenWidget(
-            routines: routines,
+            routines: todayRoutines,
             previewHour: _previewHour,
             onHourChanged: (hour) => setState(() => _previewHour = hour),
           ),
           const SizedBox(height: 12),
-          if (routines.isEmpty)
+          if (!isToday && dayRoutines.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'Viewing another day. Ticks can only be added for today.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          if (dayRoutines.isEmpty)
             Card(
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -1523,7 +1601,9 @@ class _TodayScreenState extends State<TodayScreen> {
                     Icon(Icons.event_available_outlined, size: 40),
                     SizedBox(height: 8),
                     Text(
-                      'No routines scheduled for today',
+                      isToday
+                          ? 'No routines scheduled for today'
+                          : 'No routines scheduled for this day',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1534,20 +1614,20 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               ),
             ),
-          for (final routine in routines)
+          for (final routine in dayRoutines)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(12),
-                  onTap: () => onToggle(routine),
+                  onTap: isToday ? () => onToggle(routine) : null,
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
                         Checkbox(
-                          value: routine.done,
-                          onChanged: (_) => onToggle(routine),
+                          value: isToday && routine.done,
+                          onChanged: isToday ? (_) => onToggle(routine) : null,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5),
                           ),
@@ -1643,6 +1723,8 @@ class ScheduleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isToday = _isSameDay(selectedDate, DateTime.now());
+    final dayRoutines = _routinesOn(routines, selectedDate);
     final month = [
       'January',
       'February',
@@ -1744,7 +1826,9 @@ class ScheduleScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            'Today’s timeline',
+            isToday
+                ? 'Today’s timeline'
+                : '${RoutineData.weekdayNames[selectedDate.weekday - 1]} ${selectedDate.day} timeline',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w800,
@@ -1752,7 +1836,18 @@ class ScheduleScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          for (final routine in routines)
+          if (dayRoutines.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Nothing scheduled for this day.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          for (final routine in dayRoutines)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Card(
@@ -2253,9 +2348,10 @@ class ProgressScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = routines.where((routine) => routine.done).length;
-    final missed = routines.length - done;
-    final percent = routines.isEmpty ? 0 : (done * 100 ~/ routines.length);
+    final todays = _routinesOn(routines, DateTime.now());
+    final done = todays.where((routine) => routine.done).length;
+    final missed = todays.length - done;
+    final percent = todays.isEmpty ? 0 : (done * 100 ~/ todays.length);
     // Last 7 days ending today, from saved history (today is always live).
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final now = DateTime.now();

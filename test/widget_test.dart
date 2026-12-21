@@ -37,6 +37,19 @@ void main() {
     expect(decoded.deadline, DateTime(2026, 12, 25));
   });
 
+  test('RoutineData.occursOn matches only its repeat days', () {
+    final routine = RoutineData(
+      title: 'Gym',
+      time: '06:00 AM',
+      repeatDays: const ['Mon', 'Wed'],
+      category: 'Health',
+    );
+
+    expect(routine.occursOn(DateTime(2026, 12, 21)), isTrue); // Monday
+    expect(routine.occursOn(DateTime(2026, 12, 22)), isFalse); // Tuesday
+    expect(routine.occursOn(DateTime(2026, 12, 23)), isTrue); // Wednesday
+  });
+
   testWidgets('Saved routines are restored after sign in', (tester) async {
     final saved = RoutineData(
       title: 'Read 10 pages',
