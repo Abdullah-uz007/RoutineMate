@@ -1411,7 +1411,9 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     final now = TimeOfDay.now();
-    _previewHour = now.hour + now.minute / 60;
+    // The slider covers 5 AM to 11 PM; keep late-night and early-morning
+    // times inside that range so the slider never gets an invalid value.
+    _previewHour = (now.hour + now.minute / 60).clamp(5.0, 23.0);
   }
 
   List<RoutineData> get routines => widget.routines;
