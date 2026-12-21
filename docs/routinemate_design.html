@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoutineMate — Lab 11 Mobile UI/UX Design</title>
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --accent: #0D9488;
+      --accent-soft: #F0FDFA;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --warning: #D97706;
+      --warning-soft: #FFFBEB;
+      --bg-page: #F1F5F9;
+      --bg-screen: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-phone: 0 20px 45px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding-bottom: 56px;
+    }
+
+    /* Top Submission Header */
+    .doc-header {
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 24px 32px;
+      border-bottom: 4px solid var(--primary);
+    }
+
+    .doc-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .doc-title-group h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .doc-title-group p {
+      color: #94A3B8;
+      font-size: 13.5px;
+      margin-top: 4px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .meta-badge {
+      background: rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .mode-switcher {
+      display: flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #CBD5E1;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 28px auto 0;
+      padding: 0 24px;
+    }
+
+    /* Info Strip: Group + Design System + Navigation Flow */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .info-card h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .group-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .group-table th,
+    .group-table td {
+      text-align: left;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .group-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .group-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Color Swatches */
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: var(--bg-screen);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .design-notes {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Navigation Flow Box */
+    .flow-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flow-diagram h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      margin-bottom: 14px;
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .flow-node {
+      background: var(--primary-soft);
+      border: 1.5px solid #BFDBFE;
+      color: var(--primary-dark);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .flow-node:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    }
+
+    .flow-node small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .flow-arrow {
+      font-size: 18px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .flow-legend {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Section Title */
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .section-title span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* Screens Grid (Board View) */
+    .screens-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 32px;
+      justify-items: center;
+    }
+
+    .screen-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .screen-caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .screen-num {
+      background: var(--primary);
+      color: #FFFFFF;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    /* Mobile Phone Frame */
+    .phone {
+      width: 340px;
+      height: 690px;
+      background: var(--bg-screen);
+      border: 10px solid #0F172A;
+      border-radius: 36px;
+      box-shadow: var(--shadow-phone);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 30px;
+      padding: 0 20px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      flex-shrink: 0;
+    }
+
+    .status-bar.dark-top {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .app-bar {
+      background: var(--surface);
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .app-bar h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .app-bar-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Reusable Mobile Components */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-outline-danger {
+      width: 100%;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #FECACA;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-field:focus {
+      border-color: var(--primary);
+    }
+
+    /* Screen 1: Welcome / Login */
+    .login-hero {
+      background: linear-gradient(135deg, #2563EB, #0D9488);
+      color: #FFFFFF;
+      padding: 26px 20px 24px;
+      text-align: center;
+    }
+
+    .app-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .login-hero h3 {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    .login-hero p {
+      font-size: 12px;
+      opacity: 0.92;
+      margin-top: 4px;
+    }
+
+    .auth-note-pill {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #BFDBFE;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      text-align: center;
+    }
+
+    /* Screen 2: Today */
+    .summary-banner {
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      color: #FFFFFF;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .summary-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .summary-banner h4 {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .summary-banner span {
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #5EEAD4;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .routine-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+    }
+
+    .check-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+      background: #FFFFFF;
+    }
+
+    .routine-item.done .check-circle {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .routine-item.done .routine-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .routine-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .routine-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .routine-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .cat-pill.health {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .cat-pill.personal {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: 68px;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      font-size: 24px;
+      font-weight: 600;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Screen 3: Add / Edit Routine */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .day-chip {
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .day-chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* Screen 4: All Routines */
+    .action-icons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-screen);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn.del {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: #FECACA;
+    }
+
+    /* Screen 5: Progress */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .kpi-value.good {
+      color: var(--accent);
+    }
+
+    .kpi-value.missed {
+      color: var(--danger);
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 120px;
+      padding-top: 12px;
+      gap: 8px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .bar-track {
+      width: 20px;
+      height: 84px;
+      background: #E2E8F0;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: var(--accent);
+      border-radius: 6px;
+    }
+
+    .bar-day {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      height: 56px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    .nav-item.active .nav-dot {
+      background: var(--primary);
+    }
+
+    /* Interactive Prototype View */
+    .prototype-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .prototype-stage.active {
+      display: flex;
+    }
+
+    .screens-board.hidden {
+      display: none;
+    }
+
+    .proto-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .proto-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .proto-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .proto-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="doc-header-inner">
+      <div class="doc-title-group">
+        <h1>RoutineMate — Mobile UI/UX Design</h1>
+        <p>Mobile Application Development Lab (CS-314) &middot; Lab 11 Deliverable &middot; Dept. of Computer Science, UET Peshawar</p>
+        <div class="badge-row">
+          <span class="meta-badge">5 Approved Core Screens</span>
+          <span class="meta-badge">Target Users: University Students</span>
+          <span class="meta-badge">Firebase Auth: Required</span>
+          <span class="meta-badge">Instructor: Moeen Ahmad</span>
+        </div>
+      </div>
+      <div class="mode-switcher" role="tablist" aria-label="View Mode">
+        <button class="mode-btn active" id="btnBoardMode" onclick="setViewMode('board')">All 5 Screens</button>
+        <button class="mode-btn" id="btnProtoMode" onclick="setViewMode('proto')">Interactive Prototype</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Group Info & Design System -->
+    <section class="info-grid">
+      <div class="info-card">
+        <h2>Group Details</h2>
+        <table class="group-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Reg. No.</th>
+              <th>Responsibility</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ahmad Aziz</td>
+              <td>24PWBCS1380</td>
+              <td>Firebase setup, docs</td>
+            </tr>
+            <tr>
+              <td>Abdullah</td>
+              <td>24PWBCS1318</td>
+              <td>Screen design, UI layouts</td>
+            </tr>
+            <tr>
+              <td>Hisham Khan</td>
+              <td>24PWBCS1402</td>
+              <td>Navigation, testing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-card">
+        <h2>Design System &amp; Scope</h2>
+        <div class="swatch-row">
+          <div class="swatch"><span class="swatch-dot" style="background:#2563EB"></span>Primary #2563EB</div>
+          <div class="swatch"><span class="swatch-dot" style="background:#0D9488"></span>Completed #0D9488</div>
+          <div class="swatch"><span class="swatch-dot" style="background:#F8FAFC"></span>Canvas #F8FAFC</div>
+          <div class="swatch"><span class="swatch-dot" style="background:#0F172A"></span>Ink #0F172A</div>
+          <div class="swatch"><span class="swatch-dot" style="background:#DC2626"></span>Missed/Delete #DC2626</div>
+        </div>
+        <p class="design-notes">
+          <strong>Approved Core Features:</strong> (1) Add, edit, and delete routine items with time &amp; repeat days;
+          (2) Mark items done on the Today screen; (3) View completed vs. missed progress.
+          Out-of-scope features (notifications, streaks, dark mode, Urdu) are intentionally excluded.
+        </p>
+      </div>
+    </section>
+
+    <!-- Navigation Flow -->
+    <section class="flow-diagram">
+      <h2>Navigation Flow (Entry Point &amp; Main Actions)</h2>
+      <div class="flow-steps">
+        <div class="flow-node" onclick="jumpToProto('login')">
+          1. Welcome / Login
+          <small>Opens first &middot; Sign In button</small>
+        </div>
+        <span class="flow-arrow">&rarr;</span>
+        <div class="flow-node" onclick="jumpToProto('today')">
+          2. Today (Home)
+          <small>Bottom Nav Tab 1 &middot; + FAB</small>
+        </div>
+        <span class="flow-arrow">&harr;</span>
+        <div class="flow-node" onclick="jumpToProto('add')">
+          3. Add / Edit Routine
+          <small>Save or Cancel &rarr; Back</small>
+        </div>
+        <span class="flow-arrow">&harr;</span>
+        <div class="flow-node" onclick="jumpToProto('all')">
+          4. All Routines
+          <small>Bottom Nav Tab 2 &middot; Edit/Delete</small>
+        </div>
+        <span class="flow-arrow">&harr;</span>
+        <div class="flow-node" onclick="jumpToProto('progress')">
+          5. Progress
+          <small>Bottom Nav Tab 3 &middot; Daily/Weekly</small>
+        </div>
+      </div>
+      <p class="flow-legend">
+        <strong>Flow summary:</strong> The app opens on <em>Welcome / Login</em>. After signing in, the user lands on <em>Today</em>.
+        A persistent 3-tab bottom navigation bar connects <em>Today</em>, <em>All Routines</em>, and <em>Progress</em>.
+        Tapping <strong>+</strong> (on Today or All Routines) or <strong>Edit</strong> (on All Routines) opens <em>Add / Edit Routine</em>.
+      </p>
+    </section>
+
+    <!-- Board View: All 5 Screens Side-by-Side -->
+    <div id="boardSection">
+      <div class="section-title">
+        Approved Mobile Screens (5)
+        <span>Click any screen in the Navigation Flow above or switch to Interactive Prototype to test clicking through.</span>
+      </div>
+      <div class="screens-board" id="screensBoard"></div>
+    </div>
+
+    <!-- Interactive Prototype View -->
+    <section class="prototype-stage" id="protoStage">
+      <div class="proto-controls" id="protoControls"></div>
+      <div id="protoPhoneMount"></div>
+      <p class="proto-hint">
+        Interactive mode: Click Sign In, toggle checkboxes on Today, add/edit a routine, or switch tabs in the bottom bar.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      viewMode: 'board',
+      activeScreen: 'login',
+      editingId: null,
+      routines: [
+        { id: 1, title: 'Fajr & Morning Prep', time: '06:30 AM', days: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], category: 'Personal', done: true },
+        { id: 2, title: 'CS-314 Mobile App Lecture', time: '08:30 AM', days: ['Mon','Tue','Wed','Thu','Fri'], category: 'Study', done: true },
+        { id: 3, title: 'Flutter Lab Practice', time: '02:00 PM', days: ['Mon','Wed','Fri'], category: 'Study', done: true },
+        { id: 4, title: 'Evening Walk / Exercise', time: '05:30 PM', days: ['Mon','Tue','Thu','Sat'], category: 'Health', done: false },
+        { id: 5, title: 'Review Notes & Plan Tomorrow', time: '09:30 PM', days: ['Mon','Tue','Wed','Thu','Fri','Sun'], category: 'Study', done: false }
+      ],
+      weeklyStats: [
+        { day: 'Mon', pct: 80 },
+        { day: 'Tue', pct: 100 },
+        { day: 'Wed', pct: 60 },
+        { day: 'Thu', pct: 80 },
+        { day: 'Fri', pct: 40 },
+        { day: 'Sat', pct: 80 },
+        { day: 'Sun', pct: 60 }
+      ]
+    };
+
+    const screenMeta = [
+      { id: 'login', num: 1, title: 'Welcome / Login' },
+      { id: 'today', num: 2, title: 'Today (Home)' },
+      { id: 'add', num: 3, title: 'Add / Edit Routine' },
+      { id: 'all', num: 4, title: 'All Routines' },
+      { id: 'progress', num: 5, title: 'Progress' }
+    ];
+
+    function catClass(cat) {
+      if (cat === 'Health') return 'cat-pill health';
+      if (cat === 'Personal') return 'cat-pill personal';
+      return 'cat-pill';
+    }
+
+    function renderBottomNav(activeTab, interactive) {
+      const clickAttr = (tab) => interactive ? `onclick="goScreen('${tab}')"` : '';
+      return `
+        <nav class="bottom-nav">
+          <button class="nav-item ${activeTab === 'today' ? 'active' : ''}" ${clickAttr('today')}>
+            <span class="nav-dot"></span>Today
+          </button>
+          <button class="nav-item ${activeTab === 'all' ? 'active' : ''}" ${clickAttr('all')}>
+            <span class="nav-dot"></span>All Routines
+          </button>
+          <button class="nav-item ${activeTab === 'progress' ? 'active' : ''}" ${clickAttr('progress')}>
+            <span class="nav-dot"></span>Progress
+          </button>
+        </nav>
+      `;
+    }
+
+    function renderScreenHTML(screenId, interactive) {
+      const doneCount = state.routines.filter(r => r.done).length;
+      const totalCount = state.routines.length;
+      const missedCount = totalCount - doneCount;
+      const pct = totalCount === 0 ? 0 : Math.round((doneCount / totalCount) * 100);
+
+      if (screenId === 'login') {
+        return `
+          <div class="phone">
+            <div class="status-bar dark-top"><span>9:41</span><span>5G &middot; 100%</span></div>
+            <div class="login-hero">
+              <div class="app-logo">RM</div>
+              <h3>RoutineMate</h3>
+              <p>Organise and track your daily student routine</p>
+            </div>
+            <div class="phone-body" style="justify-content:center;">
+              <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <h4 style="font-size:16px;">Welcome Back</h4>
+                  <p style="font-size:12px;color:var(--text-muted);">Sign in to sync your daily routines</p>
+                </div>
+                <div class="input-group">
+                  <label>University Email</label>
+                  <input class="input-field" type="email" value="ahmad.aziz@uetpeshawar.edu.pk" readonly />
+                </div>
+                <div class="input-group">
+                  <label>Password</label>
+                  <input class="input-field" type="password" value="password123" readonly />
+                </div>
+                <button class="btn-primary" ${interactive ? `onclick="goScreen('today')"` : ''}>Sign In</button>
+                <div class="auth-note-pill">
+                  Uses Firebase Email/Password Auth (Week 12)
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'today') {
+        const itemsHtml = state.routines.map(r => `
+          <div class="card routine-item ${r.done ? 'done' : ''}" ${interactive ? `onclick="toggleDone(${r.id})"` : ''}>
+            <div class="check-circle">${r.done ? '&#10003;' : ''}</div>
+            <div class="routine-info">
+              <div class="routine-title">${r.title}</div>
+              <div class="routine-meta">
+                <span>${r.time}</span>
+                <span>&middot;</span>
+                <span class="${catClass(r.category)}">${r.category}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="phone">
+            <div class="status-bar"><span>9:41</span><span>5G &middot; 100%</span></div>
+            <div class="app-bar">
+              <div>
+                <h3>Today</h3>
+                <div class="app-bar-sub">Tuesday, Dec 1</div>
+              </div>
+              <button class="icon-btn" ${interactive ? `onclick="goScreen('login')"` : ''}>Sign Out</button>
+            </div>
+            <div class="phone-body" style="padding-bottom:74px;">
+              <div class="summary-banner">
+                <div class="summary-banner-top">
+                  <h4>Daily Progress</h4>
+                  <span>${doneCount} / ${totalCount} done</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${pct}%"></div>
+                </div>
+              </div>
+              ${itemsHtml}
+            </div>
+            <button class="fab" title="Add Routine" ${interactive ? `onclick="openAddScreen(null)"` : ''}>+</button>
+            ${renderBottomNav('today', interactive)}
+          </div>
+        `;
+      }
+
+      if (screenId === 'add') {
+        const editItem = state.routines.find(r => r.id === state.editingId) || {
+          title: 'Evening DSA Practice',
+          time: '07:00 PM',
+          days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+          category: 'Study'
+        };
+        const allDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const cats = ['Study', 'Health', 'Personal'];
+
+        return `
+          <div class="phone">
+            <div class="status-bar"><span>9:41</span><span>5G &middot; 100%</span></div>
+            <div class="app-bar">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="icon-btn" ${interactive ? `onclick="goScreen('today')"` : ''}>&larr; Back</button>
+                <h3>${state.editingId ? 'Edit Routine' : 'Add Routine'}</h3>
+              </div>
+            </div>
+            <div class="phone-body">
+              <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="input-group">
+                  <label>Routine Title</label>
+                  <input class="input-field" id="inpTitle" value="${editItem.title}" />
+                </div>
+                <div class="input-group">
+                  <label>Scheduled Time</label>
+                  <input class="input-field" id="inpTime" value="${editItem.time}" />
+                </div>
+                <div class="input-group">
+                  <label>Repeat Days</label>
+                  <div class="chip-row">
+                    ${allDays.map(d => `<span class="day-chip ${editItem.days.includes(d) ? 'selected' : ''}">${d}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="input-group">
+                  <label>Category</label>
+                  <div class="chip-row">
+                    ${cats.map(c => `<span class="day-chip ${editItem.category === c ? 'selected' : ''}">${c}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <button class="btn-primary" ${interactive ? `onclick="saveRoutine()"` : ''}>Save Routine</button>
+              <button class="btn-outline-danger" ${interactive ? `onclick="goScreen('all')"` : ''}>Delete Routine</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'all') {
+        const listHtml = state.routines.map(r => `
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="routine-info">
+              <div class="routine-title">${r.title}</div>
+              <div class="routine-meta">
+                <span>${r.time}</span>
+                <span>&middot;</span>
+                <span>${r.days.length === 7 ? 'Every day' : r.days.slice(0, 3).join(', ') + (r.days.length > 3 ? '...' : '')}</span>
+              </div>
+              <div style="margin-top:5px;">
+                <span class="${catClass(r.category)}">${r.category}</span>
+              </div>
+            </div>
+            <div class="action-icons">
+              <button class="icon-btn" ${interactive ? `onclick="openAddScreen(${r.id})"` : ''}>Edit</button>
+              <button class="icon-btn del" ${interactive ? `onclick="deleteRoutine(${r.id})"` : ''}>Del</button>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="phone">
+            <div class="status-bar"><span>9:41</span><span>5G &middot; 100%</span></div>
+            <div class="app-bar">
+              <div>
+                <h3>All Routines</h3>
+                <div class="app-bar-sub">${totalCount} saved routine items</div>
+              </div>
+              <button class="icon-btn" style="background:var(--primary);color:#fff;border-color:var(--primary);" ${interactive ? `onclick="openAddScreen(null)"` : ''}>+ New</button>
+            </div>
+            <div class="phone-body">
+              ${listHtml}
+            </div>
+            ${renderBottomNav('all', interactive)}
+          </div>
+        `;
+      }
+
+      if (screenId === 'progress') {
+        const barsHtml = state.weeklyStats.map(s => `
+          <div class="bar-col">
+            <div class="bar-track">
+              <div class="bar-fill" style="height:${s.pct}%"></div>
+            </div>
+            <span class="bar-day">${s.day}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="phone">
+            <div class="status-bar"><span>9:41</span><span>5G &middot; 100%</span></div>
+            <div class="app-bar">
+              <div>
+                <h3>Progress</h3>
+                <div class="app-bar-sub">Completed vs. Missed Summary</div>
+              </div>
+            </div>
+            <div class="phone-body">
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <div class="kpi-value good">${doneCount}</div>
+                  <div class="kpi-label">Completed Today</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-value missed">${missedCount}</div>
+                  <div class="kpi-label">Missed / Remaining</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:13.5px;">Today's Consistency</strong>
+                  <strong style="font-size:13.5px;color:var(--accent);">${pct}%</strong>
+                </div>
+                <div class="progress-track" style="background:#E2E8F0;height:9px;">
+                  <div class="progress-fill" style="width:${pct}%;background:var(--accent);"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <strong style="font-size:13.5px;">This Week (Completed %)</strong>
+                <div class="chart-bars">
+                  ${barsHtml}
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);margin-top:8px;border-top:1px solid var(--border);padding-top:8px;">
+                  <span>Weekly Completed: 25</span>
+                  <span>Weekly Missed: 10</span>
+                </div>
+              </div>
+            </div>
+            ${renderBottomNav('progress', interactive)}
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('screensBoard');
+      board.innerHTML = screenMeta.map(s => `
+        <div class="screen-wrapper">
+          <div class="screen-caption">
+            <span class="screen-num">${s.num}</span>
+            ${s.title}
+          </div>
+          ${renderScreenHTML(s.id, false)}
+        </div>
+      `).join('');
+    }
+
+    function renderPrototype() {
+      const controls = document.getElementById('protoControls');
+      controls.innerHTML = screenMeta.map(s => `
+        <button class="proto-pill ${state.activeScreen === s.id ? 'active' : ''}" onclick="goScreen('${s.id}')">
+          ${s.num}. ${s.title}
+        </button>
+      `).join('');
+      document.getElementById('protoPhoneMount').innerHTML = renderScreenHTML(state.activeScreen, true);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.getElementById('btnBoardMode').classList.toggle('active', mode === 'board');
+      document.getElementById('btnProtoMode').classList.toggle('active', mode === 'proto');
+      document.getElementById('boardSection').style.display = mode === 'board' ? 'block' : 'none';
+      document.getElementById('protoStage').classList.toggle('active', mode === 'proto');
+      if (mode === 'proto') renderPrototype();
+    }
+
+    function jumpToProto(screenId) {
+      state.activeScreen = screenId;
+      setViewMode('proto');
+    }
+
+    function goScreen(screenId) {
+      state.activeScreen = screenId;
+      renderPrototype();
+    }
+
+    function toggleDone(id) {
+      const item = state.routines.find(r => r.id === id);
+      if (item) item.done = !item.done;
+      renderPrototype();
+      renderBoard();
+    }
+
+    function openAddScreen(id) {
+      state.editingId = id;
+      goScreen('add');
+    }
+
+    function saveRoutine() {
+      const titleEl = document.getElementById('inpTitle');
+      const timeEl = document.getElementById('inpTime');
+      const title = (titleEl && titleEl.value.trim()) || 'New Routine';
+      const time = (timeEl && timeEl.value.trim()) || '07:00 PM';
+      if (state.editingId) {
+        const item = state.routines.find(r => r.id === state.editingId);
+        if (item) {
+          item.title = title;
+          item.time = time;
+        }
+      } else {
+        state.routines.push({
+          id: Date.now(),
+          title,
+          time,
+          days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+          category: 'Study',
+          done: false
+        });
+      }
+      state.editingId = null;
+      renderBoard();
+      goScreen('today');
+    }
+
+    function deleteRoutine(id) {
+      state.routines = state.routines.filter(r => r.id !== id);
+      renderBoard();
+      renderPrototype();
+    }
+
+    renderBoard();
+  </script>
+</body>
+</html>

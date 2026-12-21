@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoutineMate: Sky Garden</title>
+<meta name="claude:search" content="An interactive theme concept for RoutineMate, a daily routine tracker. Drag the sun to move through the day as the sky changes color, and tick off routines to grow flowers in a garden.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--top:#6db7f0;--low:#ffe3b8;--ink:#14233f;--card:#ffffffd9}
+*{box-sizing:inherit;margin:0}
+body{font:500 16px Nunito,sans-serif;color:var(--ink);background:linear-gradient(var(--top),var(--low)) fixed;min-height:100vh;padding:20px}
+body.night{--ink:#f3efff;--card:#1b1a45cc}
+main{max-width:460px;margin:auto}
+h1{font:600 2rem Fraunces,serif}
+svg{width:100%;display:block;overflow:visible}
+input{width:100%;accent-color:#ffb02e}
+ul{list-style:none;padding:0;margin:16px 0}
+button{font:800 1rem Nunito,sans-serif;width:100%;display:flex;justify-content:space-between;gap:8px;padding:14px 18px;margin:8px 0;border:0;border-radius:28px 10px 28px 10px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+button[aria-pressed=true]{background:#2f9e6b;color:#fff}
+button:focus-visible{outline:3px solid #ffb02e}
+.f{transform:scale(0);transform-origin:bottom;transform-box:fill-box;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.f.on{transform:scale(1)}
+@media(prefers-reduced-motion:reduce){.f{transition:none}}
+</style></head><body><main>
+<h1 id="hi"></h1><p id="clock"></p>
+<svg viewBox="0 0 400 170" aria-hidden="true"><path d="M20 160Q200-60 380 160" fill="none" stroke="currentColor" stroke-dasharray="3 9" opacity=".5"/><circle id="orb" r="24"/></svg>
+<input id="t" type="range" min="5" max="23" step=".25" aria-label="Time of day">
+<svg viewBox="0 0 400 130" role="img" aria-label="Your garden"><g id="garden"></g><path d="M0 120Q100 100 200 116T400 110V130H0Z" fill="#2f7d56"/></svg>
+<p id="count" aria-live="polite"></p>
+<ul id="list"></ul>
+</main><script>
+const $=i=>document.getElementById(i);
+const tasks=[['💧 Drink water','7 am','#4fc3f7'],['📚 Study block','10 am','#ff7a90'],['🏃 Move a little','5 pm','#ffb02e'],['📖 Read 10 pages','8 pm','#b388ff'],['🌙 Sleep on time','11 pm','#fff3a0']];
+const skies=[[5,'#5b5f97','#ffb4a2','Early start'],[9,'#6db7f0','#ffe3b8','Good morning'],[12,'#3fa9f5','#cdefff','Good afternoon'],[17,'#7a6fd0','#ff9e6d','Good evening'],[20,'#0f1140','#4a3b7c','Good night']];
+tasks.forEach(([n,h,c],i)=>{
+const x=45+i*77;
+$('garden').innerHTML+=`<g class="f"><path d="M${x} 120V60" stroke="#2f7d56" stroke-width="5"/>${[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="44" rx="9" ry="15" fill="${c}" transform="rotate(${a} ${x} 58)"/>`).join('')}<circle cx="${x}" cy="58" r="8" fill="#7a4a12"/></g>`;
+const li=document.createElement('li'),b=document.createElement('button');
+b.innerHTML=`<span>${n}</span><span>${h}</span>`;b.setAttribute('aria-pressed',false);
+b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);document.querySelectorAll('.f')[i].classList.toggle('on',on);count()};
+li.append(b);$('list').append(li)});
+function count(){const d=document.querySelectorAll('[aria-pressed=true]').length;$('count').textContent=d==5?'Full bloom. You did it all today.':d?`${d} of 5 grown`:'Tick a routine to plant your first flower.'}
+function sky(){const v=+$('t').value,s=[...skies].reverse().find(k=>v>=k[0]),night=v>=17;
+document.documentElement.style.setProperty('--top',s[1]);document.documentElement.style.setProperty('--low',s[2]);
+document.body.classList.toggle('night',night);$('hi').textContent=s[3];
+const h=Math.floor(v),m=(v%1)*60;$('clock').textContent=`${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}. Drag the slider to move the sun.`;
+const p=(v-5)/18;$('orb').setAttribute('cx',20+360*p);$('orb').setAttribute('cy',160-440*p*(1-p));$('orb').setAttribute('fill',v>=20?'#f3efff':'#ffc233')}
+const n=new Date();$('t').value=Math.min(23,Math.max(5,n.getHours()+n.getMinutes()/60));$('t').oninput=sky;sky();count();
+</script></body></html>
