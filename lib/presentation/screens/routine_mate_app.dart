@@ -43,10 +43,13 @@ class RoutineData {
       repeatDays.contains(weekdayNames[date.weekday - 1]);
 
   /// Start time as minutes after midnight, parsed from e.g. "06:11 PM".
-  int get minutesOfDay {
+  int get minutesOfDay => parseMinutes(time) ?? 24 * 60;
+
+  /// Parses "6:11 PM", "06:11 PM" or "18:11" into minutes after midnight.
+  static int? parseMinutes(String text) {
     final match = RegExp(r'^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?$')
-        .firstMatch(time.trim());
-    if (match == null) return 24 * 60;
+        .firstMatch(text.trim());
+    if (match == null) return null;
     var hour = int.parse(match.group(1)!);
     final minute = int.parse(match.group(2)!);
     final period = match.group(3)?.toUpperCase();
@@ -971,111 +974,104 @@ class _SkyGardenWidgetState extends State<SkyGardenWidget>
     return RepaintBoundary(
       child: Card(
         clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: 330,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) => CustomPaint(
-                    painter: _SkyGardenPainter(
-                      hour: widget.previewHour,
-                      routines: widget.routines,
-                      animation: _controller.value,
-                      fullBloom: fullBloom,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 14,
-                right: 14,
-                top: 12,
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCCFFFFFF),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        _period,
-                        style: TextStyle(
-                          color: AppTheme.primaryDark,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The garden itself, with nothing covering the flowers.
+            SizedBox(
+              height: 250,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) => CustomPaint(
+                        painter: _SkyGardenPainter(
+                          hour: widget.previewHour,
+                          routines: widget.routines,
+                          animation: _controller.value,
+                          fullBloom: fullBloom,
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCCFFFFFF),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        fullBloom
-                            ? 'Full bloom'
-                            : '$done / ${widget.routines.length} grown',
-                        style: TextStyle(
-                          color: AppTheme.primaryDark,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                  ),
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    top: 12,
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCCFFFFFF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            _period,
+                            style: TextStyle(
+                              color: AppTheme.primaryDark,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
                         ),
-                      ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCCFFFFFF),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            fullBloom
+                                ? 'Full bloom'
+                                : '$done / ${widget.routines.length} grown',
+                            style: TextStyle(
+                              color: AppTheme.primaryDark,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
+            ),
+            // Time-of-day preview, in its own strip below the garden.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Slider(
+                    value: widget.previewHour,
+                    min: 5,
+                    max: 23,
+                    divisions: 72,
+                    activeColor: AppTheme.primary,
+                    onChanged: widget.onHourChanged,
                   ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xB8FFFFFF),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white54),
+                  Text(
+                    '${_formatHour(widget.previewHour)}  •  Drag to preview the day',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Slider(
-                        value: widget.previewHour,
-                        min: 5,
-                        max: 23,
-                        divisions: 72,
-                        activeColor: AppTheme.primary,
-                        inactiveColor: Colors.white70,
-                        onChanged: widget.onHourChanged,
-                      ),
-                      Text(
-                        '${_formatHour(widget.previewHour)}  •  Drag to preview the day',
-                        style: TextStyle(
-                          color: AppTheme.primaryDark,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -2613,12 +2609,30 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
   late final TextEditingController _time;
+  late final TextEditingController _endTime;
   late List<String> _days;
+
+  /// After a failed save, re-check fields as they change so old errors clear.
+  bool _showErrorsLive = false;
   late String _category;
   late String _emoji;
   DateTime? _deadline;
 
   static const _allDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _icons = ['🌿', '📚', '💻', '🏃', '💧', '📖', '🧘', '🌙'];
+
+  Future<void> _pickTime(TextEditingController controller) async {
+    final current = RoutineData.parseMinutes(controller.text);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? TimeOfDay.now()
+          : TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked != null && mounted) {
+      setState(() => controller.text = picked.format(context));
+    }
+  }
 
   @override
   void initState() {
@@ -2626,6 +2640,7 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
     final routine = widget.routine;
     _title = TextEditingController(text: routine?.title ?? '');
     _time = TextEditingController(text: routine?.time ?? '');
+    _endTime = TextEditingController(text: routine?.endTime ?? '');
     _days = List<String>.from(
       routine?.repeatDays ?? const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
     );
@@ -2638,6 +2653,7 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
   void dispose() {
     _title.dispose();
     _time.dispose();
+    _endTime.dispose();
     super.dispose();
   }
 
@@ -2664,6 +2680,9 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
               padding: const EdgeInsets.all(16),
               child: Form(
                 key: _formKey,
+                autovalidateMode: _showErrorsLive
+                    ? AutovalidateMode.always
+                    : AutovalidateMode.disabled,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2683,35 +2702,29 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    DropdownButtonFormField<String>(
-                      initialValue: _emoji,
-                      decoration: const InputDecoration(
-                        labelText: 'Routine icon',
-                        prefixIcon: Icon(Icons.auto_awesome_outlined),
+                    Text(
+                      'Icon',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: '🌿',
-                          child: Text('🌿  Personal'),
-                        ),
-                        DropdownMenuItem(value: '📚', child: Text('📚  Study')),
-                        DropdownMenuItem(
-                          value: '💧',
-                          child: Text('💧  Wellness'),
-                        ),
-                        DropdownMenuItem(
-                          value: '🏃',
-                          child: Text('🏃  Health'),
-                        ),
-                        DropdownMenuItem(
-                          value: '📖',
-                          child: Text('📖  Reading'),
-                        ),
-                        DropdownMenuItem(value: '🌙', child: Text('🌙  Sleep')),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final icon in _icons)
+                          ChoiceChip(
+                            label: Text(
+                              icon,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            selected: _emoji == icon,
+                            showCheckmark: false,
+                            onSelected: (_) => setState(() => _emoji = icon),
+                          ),
                       ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _emoji = value);
-                      },
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -2724,21 +2737,39 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
                         }
                         return null;
                       },
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.now(),
-                        );
-                        if (picked != null) {
-                          setState(() {
-                            _time.text = picked.format(context);
-                          });
-                        }
-                      },
+                      onTap: () => _pickTime(_time),
                       decoration: const InputDecoration(
-                        labelText: 'Scheduled Time',
+                        labelText: 'Start Time',
                         prefixIcon: Icon(Icons.schedule_outlined),
                         suffixIcon: Icon(Icons.access_time),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      key: const Key('routineEndTimeField'),
+                      controller: _endTime,
+                      readOnly: true,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final start = RoutineData.parseMinutes(_time.text);
+                        final end = RoutineData.parseMinutes(value);
+                        if (start != null && end != null && end <= start) {
+                          return 'End time must be after the start time';
+                        }
+                        return null;
+                      },
+                      onTap: () => _pickTime(_endTime),
+                      decoration: InputDecoration(
+                        labelText: 'End Time (optional)',
+                        prefixIcon: const Icon(Icons.timelapse_outlined),
+                        suffixIcon: _endTime.text.isEmpty
+                            ? const Icon(Icons.access_time)
+                            : IconButton(
+                                tooltip: 'Clear end time',
+                                icon: const Icon(Icons.close),
+                                onPressed: () =>
+                                    setState(() => _endTime.clear()),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -2844,9 +2875,10 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
           FilledButton(
             onPressed: () {
               if (!(_formKey.currentState?.validate() ?? false)) {
+                setState(() => _showErrorsLive = true);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Please enter a title and scheduled time'),
+                    content: Text('Please check the highlighted fields'),
                   ),
                 );
                 return;
@@ -2860,11 +2892,16 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
                 return;
               }
               final title = _title.text.trim();
+              final endTime = _endTime.text.trim();
+              final start = RoutineData.parseMinutes(_time.text);
+              final end = RoutineData.parseMinutes(endTime);
               widget.onSave(
                 RoutineData(
                   id: widget.routine?.id,
-                  endTime: widget.routine?.endTime,
-                  durationMinutes: widget.routine?.durationMinutes ?? 30,
+                  endTime: endTime.isEmpty ? null : endTime,
+                  durationMinutes: start != null && end != null
+                      ? end - start
+                      : widget.routine?.durationMinutes ?? 30,
                   title: title,
                   time: _time.text.trim().isEmpty
                       ? '07:00 PM'
