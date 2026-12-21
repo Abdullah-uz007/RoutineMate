@@ -36,7 +36,7 @@ Future<void> main() async {
   );
 
   runApp(
-    Lab11App(
+    RoutineMateRoot(
       apiRepository: apiRepository,
       firebaseReady: firebaseReady,
       authRepository: authRepository,
@@ -45,8 +45,8 @@ Future<void> main() async {
   );
 }
 
-class Lab11App extends StatefulWidget {
-  const Lab11App({
+class RoutineMateRoot extends StatefulWidget {
+  const RoutineMateRoot({
     super.key,
     this.apiRepository,
     this.firebaseReady = false,
@@ -60,10 +60,10 @@ class Lab11App extends StatefulWidget {
   final String? firebaseError;
 
   @override
-  State<Lab11App> createState() => _Lab11AppState();
+  State<RoutineMateRoot> createState() => _RoutineMateRootState();
 }
 
-class _Lab11AppState extends State<Lab11App> {
+class _RoutineMateRootState extends State<RoutineMateRoot> {
   ThemeMode _themeMode = ThemeMode.system;
 
   @override
@@ -77,8 +77,7 @@ class _Lab11AppState extends State<Lab11App> {
     final saved = prefs.getString('routinemate_theme');
     if (!mounted || saved == null) return;
     setState(() {
-      _themeMode =
-          saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
+      _themeMode = saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
     });
   }
 

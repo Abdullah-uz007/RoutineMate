@@ -1,14 +1,64 @@
 import 'package:flutter/widgets.dart';
+
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:routinemate/data/models/routine_completion_model.dart';
 import 'package:routinemate/data/models/routine_item_model.dart';
 import 'package:routinemate/data/schemas/firestore_schema.dart';
 import 'package:routinemate/main.dart';
+import 'package:routinemate/presentation/screens/routine_mate_app.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('RoutineData keeps its id and fields through JSON', () {
+    final routine = RoutineData(
+      title: 'Gym',
+      time: '06:00 AM',
+      endTime: '07:00 AM',
+      repeatDays: const ['Mon', 'Thu'],
+      category: 'Health',
+      durationMinutes: 60,
+      deadline: DateTime(2026, 12, 25),
+    );
+
+    final decoded = RoutineData.fromJson(
+      jsonDecode(jsonEncode(routine.toJson())) as Map<String, dynamic>,
+    );
+
+    expect(decoded.id, routine.id);
+    expect(decoded.title, 'Gym');
+    expect(decoded.endTime, '07:00 AM');
+    expect(decoded.repeatDays, ['Mon', 'Thu']);
+    expect(decoded.durationMinutes, 60);
+    expect(decoded.deadline, DateTime(2026, 12, 25));
+  });
+
+  testWidgets('Saved routines are restored after sign in', (tester) async {
+    final saved = RoutineData(
+      title: 'Read 10 pages',
+      time: '09:00 PM',
+      repeatDays: const ['Mon'],
+      category: 'Personal',
+    );
+    SharedPreferences.setMockInitialValues({
+      'routinemate_routines': jsonEncode([saved.toJson()]),
+    });
+
+    await tester.pumpWidget(const RoutineMateRoot());
+    await tester.tap(find.text('Sign In'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('All Routines'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Read 10 pages'), findsWidgets);
+  });
+
   testWidgets('RoutineMate welcome screen renders', (tester) async {
-    await tester.pumpWidget(const Lab11App());
+    await tester.pumpWidget(const RoutineMateRoot());
 
     expect(find.text('RoutineMate'), findsOneWidget);
     expect(find.text('Welcome Back'), findsOneWidget);
@@ -16,7 +66,7 @@ void main() {
   });
 
   testWidgets('Sign in opens navigable Today screen', (tester) async {
-    await tester.pumpWidget(const Lab11App());
+    await tester.pumpWidget(const RoutineMateRoot());
 
     await tester.enterText(
       find.byKey(const Key('emailField')),
@@ -35,7 +85,7 @@ void main() {
   });
 
   testWidgets('Empty sign-in fields show validation feedback', (tester) async {
-    await tester.pumpWidget(const Lab11App());
+    await tester.pumpWidget(const RoutineMateRoot());
 
     await tester.enterText(find.byKey(const Key('emailField')), '');
     await tester.enterText(find.byKey(const Key('passwordField')), '');

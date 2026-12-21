@@ -19,8 +19,8 @@ RoutineMate is a mobile and web routine-tracking application for students. It co
 
 ## Demo Login
 
-- Email: `bigboys@uetpeshawar.edu.pk`
-- Password: `kingbing`
+- Email: `demo@routinemate.app`
+- Password: `routine123`
 
 The demo login is intended for class demonstration. Real accounts continue through Firebase Email/Password Authentication.
 
