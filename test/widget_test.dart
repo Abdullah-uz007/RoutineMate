@@ -50,6 +50,20 @@ void main() {
     expect(routine.occursOn(DateTime(2026, 12, 23)), isTrue); // Wednesday
   });
 
+  test('RoutineData.minutesOfDay parses 12-hour times for sorting', () {
+    RoutineData at(String time) => RoutineData(
+      title: 't',
+      time: time,
+      repeatDays: const ['Mon'],
+      category: 'Study',
+    );
+
+    expect(at('12:05 AM').minutesOfDay, 5);
+    expect(at('08:00 AM').minutesOfDay, 480);
+    expect(at('12:30 PM').minutesOfDay, 750);
+    expect(at('6:11 PM').minutesOfDay, 1091);
+  });
+
   testWidgets('Saved routines are restored after sign in', (tester) async {
     final saved = RoutineData(
       title: 'Read 10 pages',

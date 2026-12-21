@@ -42,6 +42,19 @@ class RoutineData {
   bool occursOn(DateTime date) =>
       repeatDays.contains(weekdayNames[date.weekday - 1]);
 
+  /// Start time as minutes after midnight, parsed from e.g. "06:11 PM".
+  int get minutesOfDay {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?$')
+        .firstMatch(time.trim());
+    if (match == null) return 24 * 60;
+    var hour = int.parse(match.group(1)!);
+    final minute = int.parse(match.group(2)!);
+    final period = match.group(3)?.toUpperCase();
+    if (period == 'PM' && hour != 12) hour += 12;
+    if (period == 'AM' && hour == 12) hour = 0;
+    return hour * 60 + minute;
+  }
+
   static int _idCounter = 0;
   static String _newId() =>
       '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
@@ -84,8 +97,10 @@ abstract final class _StorageKeys {
 bool _isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// Routines scheduled on [date], earliest start time first.
 List<RoutineData> _routinesOn(List<RoutineData> routines, DateTime date) =>
-    routines.where((routine) => routine.occursOn(date)).toList();
+    routines.where((routine) => routine.occursOn(date)).toList()
+      ..sort((a, b) => a.minutesOfDay.compareTo(b.minutesOfDay));
 
 String _dateKey(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -1642,10 +1657,10 @@ class _TodayScreenState extends State<TodayScreen> {
                                 '${routine.emoji} ${routine.title}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  decoration: routine.done
+                                  decoration: isToday && routine.done
                                       ? TextDecoration.lineThrough
                                       : null,
-                                  color: routine.done
+                                  color: isToday && routine.done
                                       ? Theme.of(context)
                                             .colorScheme
                                             .onSurfaceVariant
@@ -2018,7 +2033,17 @@ class _TimeScreenState extends State<TimeScreen> {
               child: Column(
                 children: [
                   DropdownButtonFormField<RoutineData>(
-                    initialValue: _selectedTask,
+                    // Rebuild when routines change so a deleted routine is
+                    // never left selected.
+                    key: ValueKey(
+                      Object.hashAll(widget.routines.map((r) => r.id)),
+                    ),
+                    initialValue: widget.routines.contains(_selectedTask)
+                        ? _selectedTask
+                        : (widget.routines.isEmpty
+                              ? null
+                              : widget.routines.first),
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Focus on',
                       prefixIcon: Icon(Icons.assignment_outlined),
