@@ -36,7 +36,7 @@ Future<void> main() async {
   );
 
   runApp(
-    Lab11App(
+    RoutineMateRoot(
       apiRepository: apiRepository,
       firebaseReady: firebaseReady,
       authRepository: authRepository,
@@ -45,8 +45,8 @@ Future<void> main() async {
   );
 }
 
-class Lab11App extends StatefulWidget {
-  const Lab11App({
+class RoutineMateRoot extends StatefulWidget {
+  const RoutineMateRoot({
     super.key,
     this.apiRepository,
     this.firebaseReady = false,
@@ -60,16 +60,30 @@ class Lab11App extends StatefulWidget {
   final String? firebaseError;
 
   @override
-  State<Lab11App> createState() => _Lab11AppState();
+  State<RoutineMateRoot> createState() => _RoutineMateRootState();
 }
 
-class _Lab11AppState extends State<Lab11App> {
+class _RoutineMateRootState extends State<RoutineMateRoot>
+    with WidgetsBindingObserver {
   ThemeMode _themeMode = ThemeMode.system;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _restoreTheme();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Keep the toggle icon right when the phone switches light/dark itself.
+  @override
+  void didChangePlatformBrightness() {
+    if (_themeMode == ThemeMode.system) setState(() {});
   }
 
   Future<void> _restoreTheme() async {
@@ -77,15 +91,22 @@ class _Lab11AppState extends State<Lab11App> {
     final saved = prefs.getString('routinemate_theme');
     if (!mounted || saved == null) return;
     setState(() {
-      _themeMode =
-          saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
+      _themeMode = saved == 'dark' ? ThemeMode.dark : ThemeMode.light;
     });
   }
 
+  /// True when the app is actually showing dark colours, including when it
+  /// follows a phone that is set to dark mode.
+  bool get _isDark {
+    if (_themeMode == ThemeMode.system) {
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
+    }
+    return _themeMode == ThemeMode.dark;
+  }
+
   Future<void> _toggleTheme() async {
-    final next = _themeMode == ThemeMode.dark
-        ? ThemeMode.light
-        : ThemeMode.dark;
+    final next = _isDark ? ThemeMode.light : ThemeMode.dark;
     setState(() => _themeMode = next);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -105,7 +126,7 @@ class _Lab11AppState extends State<Lab11App> {
       home: RoutineMateApp(
         apiRepository: widget.apiRepository,
         authRepository: widget.authRepository,
-        isDarkMode: _themeMode == ThemeMode.dark,
+        isDarkMode: _isDark,
         onToggleTheme: _toggleTheme,
       ),
     );
