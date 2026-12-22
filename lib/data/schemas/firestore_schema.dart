@@ -16,6 +16,17 @@ abstract final class FirestoreSchema {
   static const String routineRepeatDays = 'repeatDays';
   static const String routineCategory = 'category';
   static const String routineIsActive = 'isActive';
+  static const String routineId = 'routineId';
+  static const String routineEndTime = 'endTime';
+  static const String routineDurationMinutes = 'durationMinutes';
+  static const String routineDeadline = 'deadline';
+  static const String routineEmoji = 'emoji';
+  static const String routineUpdatedAt = 'updatedAt';
+
+  /// Routine documents are keyed by owner and routine, so two users never
+  /// share a document ID.
+  static String routineDocId(String userId, String routineId) =>
+      '${userId}_$routineId';
 
   // completions fields
   static const String completionRoutineId = 'routineId';

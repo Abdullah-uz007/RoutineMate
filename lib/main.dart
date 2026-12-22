@@ -1,16 +1,25 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/app_theme.dart';
 import 'data/datasources/firebase_auth_datasource.dart';
+import 'data/datasources/firestore_routine_datasource.dart';
 import 'data/datasources/jsonplaceholder_datasource.dart';
 import 'data/repositories/api_practice_repository_impl.dart';
 import 'data/repositories/firebase_auth_repository_impl.dart';
+import 'data/repositories/firestore_routine_repository_impl.dart';
 import 'domain/repositories/api_practice_repository.dart';
 import 'domain/repositories/auth_repository.dart';
+import 'domain/repositories/routine_repository.dart';
 import 'firebase_options.dart';
 import 'presentation/screens/routine_mate_app.dart';
+
+/// Build with --dart-define=USE_FIREBASE_EMULATOR=true to use the Firebase
+/// Emulator Suite on this computer instead of the live project.
+const useFirebaseEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,14 +27,23 @@ Future<void> main() async {
   bool firebaseReady = false;
   String? firebaseError;
   AuthRepository? authRepository;
+  RoutineRepository? routineRepository;
 
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    if (useFirebaseEmulator) {
+      // Must happen before the first Auth or Firestore call.
+      await FirebaseAuth.instance.useAuthEmulator('localhost', 9299);
+      FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8181);
+    }
     firebaseReady = true;
     authRepository = FirebaseAuthRepositoryImpl(
       dataSource: FirebaseAuthDataSource(),
+    );
+    routineRepository = FirestoreRoutineRepositoryImpl(
+      dataSource: FirestoreRoutineDataSource(),
     );
   } catch (e) {
     firebaseError = e.toString();
@@ -40,6 +58,7 @@ Future<void> main() async {
       apiRepository: apiRepository,
       firebaseReady: firebaseReady,
       authRepository: authRepository,
+      routineRepository: routineRepository,
       firebaseError: firebaseError,
     ),
   );
@@ -51,12 +70,14 @@ class RoutineMateRoot extends StatefulWidget {
     this.apiRepository,
     this.firebaseReady = false,
     this.authRepository,
+    this.routineRepository,
     this.firebaseError,
   });
 
   final ApiPracticeRepository? apiRepository;
   final bool firebaseReady;
   final AuthRepository? authRepository;
+  final RoutineRepository? routineRepository;
   final String? firebaseError;
 
   @override
@@ -126,6 +147,7 @@ class _RoutineMateRootState extends State<RoutineMateRoot>
       home: RoutineMateApp(
         apiRepository: widget.apiRepository,
         authRepository: widget.authRepository,
+        routineRepository: widget.routineRepository,
         isDarkMode: _isDark,
         onToggleTheme: _toggleTheme,
       ),
