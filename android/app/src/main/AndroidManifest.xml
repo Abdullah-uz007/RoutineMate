@@ -1,8 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed in release builds for Firebase sign-in and the routines API. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="lab11_auth_api_design"
+        android:label="RoutineMate"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
