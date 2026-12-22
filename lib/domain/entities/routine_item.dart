@@ -8,6 +8,10 @@ class RoutineItem {
     required this.repeatDays,
     required this.category,
     this.isActive = true,
+    this.endTime,
+    this.durationMinutes = 30,
+    this.deadline,
+    this.emoji = '🌿',
   });
 
   final String id;
@@ -17,4 +21,8 @@ class RoutineItem {
   final List<String> repeatDays;
   final String category;
   final bool isActive;
+  final String? endTime;
+  final int durationMinutes;
+  final DateTime? deadline;
+  final String emoji;
 }

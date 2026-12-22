@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../domain/entities/routine_item.dart';
 import '../../domain/repositories/api_practice_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/repositories/routine_repository.dart';
 import '../widgets/bold_ui.dart';
 import '../widgets/routine_widgets.dart';
 
@@ -88,6 +90,32 @@ class RoutineData {
     durationMinutes: json['durationMinutes'] as int? ?? 30,
     emoji: json['emoji'] as String? ?? '🌿',
   );
+
+  /// The cloud copy of this routine, owned by [userId].
+  RoutineItem toItem(String userId) => RoutineItem(
+    id: id,
+    userId: userId,
+    title: title,
+    time: time,
+    repeatDays: repeatDays,
+    category: category,
+    endTime: endTime,
+    durationMinutes: durationMinutes,
+    deadline: deadline,
+    emoji: emoji,
+  );
+
+  factory RoutineData.fromItem(RoutineItem item) => RoutineData(
+    id: item.id,
+    title: item.title,
+    time: item.time,
+    repeatDays: List<String>.from(item.repeatDays),
+    category: item.category,
+    endTime: item.endTime,
+    durationMinutes: item.durationMinutes,
+    deadline: item.deadline,
+    emoji: item.emoji,
+  );
 }
 
 /// Local storage keys used by RoutineMate.
@@ -114,12 +142,14 @@ class RoutineMateApp extends StatefulWidget {
     super.key,
     this.apiRepository,
     this.authRepository,
+    this.routineRepository,
     this.isDarkMode = false,
     this.onToggleTheme,
   });
 
   final ApiPracticeRepository? apiRepository;
   final AuthRepository? authRepository;
+  final RoutineRepository? routineRepository;
   final bool isDarkMode;
   final Future<void> Function()? onToggleTheme;
 
@@ -138,6 +168,20 @@ class _RoutineMateAppState extends State<RoutineMateApp>
   Map<String, int> _history = {};
   String _currentDay = _dateKey(DateTime.now());
   Timer? _midnightTimer;
+
+  /// The signed-in Firebase user whose routines live in Firestore. Null for
+  /// the demo login, which keeps its routines on this phone only.
+  String? get _cloudUserId => widget.routineRepository == null
+      ? null
+      : widget.authRepository?.currentUser?.uid;
+
+  /// Each account has its own offline copy, so users never see each other's.
+  String get _routinesKey {
+    final userId = _cloudUserId;
+    return userId == null
+        ? _StorageKeys.routines
+        : '${_StorageKeys.routines}_$userId';
+  }
 
   @override
   void initState() {
@@ -251,7 +295,7 @@ class _RoutineMateAppState extends State<RoutineMateApp>
   Future<void> _saveRoutines() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _StorageKeys.routines,
+      _routinesKey,
       jsonEncode(_routines.map((routine) => routine.toJson()).toList()),
     );
   }
@@ -262,35 +306,132 @@ class _RoutineMateAppState extends State<RoutineMateApp>
     await _saveDailyProgress();
   }
 
+  /// Routines saved on this phone, or null if there are none (or they are
+  /// unreadable).
+  Future<List<RoutineData>?> _readSavedRoutines() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_routinesKey);
+    if (saved == null) return null;
+    try {
+      return (jsonDecode(saved) as List)
+          .map((item) => RoutineData.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Loads [userId]'s routines from Firestore. If that fails, shows the error
+  /// with a Retry button and falls back to the copy saved on this phone.
+  Future<void> _loadCloudRoutines(String userId) async {
+    List<RoutineData> routines;
+    String? error;
+    try {
+      final items = await widget.routineRepository!.fetchRoutines(userId);
+      routines = items.map(RoutineData.fromItem).toList();
+    } on RoutineSyncException catch (e) {
+      routines = await _readSavedRoutines() ?? [];
+      error = routines.isEmpty
+          ? e.message
+          : '${e.message} Showing the copy saved on this phone.';
+    }
+    // The user may have signed out while the request was running.
+    if (!mounted || _cloudUserId != userId) return;
+    setState(() {
+      _routines
+        ..clear()
+        ..addAll(routines);
+      _routineError = error;
+      _isLoadingRoutines = false;
+    });
+    await _restoreDailyProgress();
+    if (error == null) await _persistAll();
+  }
+
+  /// Saves to Firestore first and updates the screen only once the server has
+  /// accepted it. Throws a [RoutineSyncException] if it fails.
+  Future<void> _saveRoutine(RoutineData saved) async {
+    final userId = _cloudUserId;
+    if (userId != null) {
+      await widget.routineRepository!.saveRoutine(saved.toItem(userId));
+    }
+    if (!mounted || _cloudUserId != userId) return;
+    final index = _routines.indexWhere((routine) => routine.id == saved.id);
+    setState(() {
+      if (index < 0) {
+        _routines.add(saved);
+      } else {
+        _routines[index] = saved;
+      }
+    });
+    await _persistAll();
+    if (!mounted) return;
+    final action = index < 0 ? 'added' : 'updated';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          userId == null
+              ? 'Routine $action successfully'
+              : 'Routine $action and saved to the cloud',
+        ),
+      ),
+    );
+  }
+
+  /// Removes the routine at once and puts it back if the server refuses.
+  Future<void> _deleteRoutine(RoutineData routine) async {
+    final index = _routines.indexOf(routine);
+    if (index < 0) return;
+    final userId = _cloudUserId;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _routines.removeAt(index));
+    try {
+      if (userId != null) {
+        await widget.routineRepository!.deleteRoutine(
+          userId: userId,
+          routineId: routine.id,
+        );
+      }
+    } on RoutineSyncException catch (e) {
+      if (!mounted || _cloudUserId != userId) return;
+      setState(
+        () => _routines.insert(math.min(index, _routines.length), routine),
+      );
+      messenger.showSnackBar(
+        SnackBar(content: Text('"${routine.title}" not deleted. ${e.message}')),
+      );
+      return;
+    }
+    if (!mounted || _cloudUserId != userId) return;
+    await _persistAll();
+    messenger.showSnackBar(const SnackBar(content: Text('Routine deleted')));
+  }
+
   Future<void> _loadRoutines() async {
     setState(() {
       _isLoadingRoutines = true;
       _routineError = null;
     });
 
-    // 1. Routines the user already saved on this device.
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_StorageKeys.routines);
+    // 1. Signed-in users: their own routines from Firestore.
+    final userId = _cloudUserId;
+    if (userId != null) return _loadCloudRoutines(userId);
+
+    // 2. Demo login: routines already saved on this device.
+    final saved = await _readSavedRoutines();
     if (saved != null) {
-      try {
-        final decoded = (jsonDecode(saved) as List)
-            .map((item) => RoutineData.fromJson(item as Map<String, dynamic>))
-            .toList();
-        if (!mounted) return;
-        setState(() {
-          _routines
-            ..clear()
-            ..addAll(decoded);
-          _isLoadingRoutines = false;
-        });
-        await _restoreDailyProgress();
-        return;
-      } catch (_) {
-        // Corrupt data: fall through and seed a fresh starter list.
-      }
+      if (!mounted) return;
+      setState(() {
+        _routines
+          ..clear()
+          ..addAll(saved);
+        _isLoadingRoutines = false;
+      });
+      await _restoreDailyProgress();
+      return;
     }
 
-    // 2. First launch: seed starter routines from the REST API.
+    // 3. First demo launch: seed starter routines from the REST API.
     final repository = widget.apiRepository;
     if (repository == null) {
       if (mounted) setState(() => _isLoadingRoutines = false);
@@ -383,35 +524,8 @@ class _RoutineMateAppState extends State<RoutineMateApp>
       MaterialPageRoute(
         builder: (_) => AddEditRoutineScreen(
           routine: routine,
-          onSave: (saved) {
-            setState(() {
-              if (routine == null) {
-                _routines.add(saved);
-              } else {
-                final index = _routines.indexOf(routine);
-                _routines[index] = saved;
-              }
-            });
-            _persistAll();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  routine == null
-                      ? 'Routine added successfully'
-                      : 'Routine updated successfully',
-                ),
-              ),
-            );
-          },
-          onDelete: routine == null
-              ? null
-              : () {
-                  setState(() => _routines.remove(routine));
-                  _persistAll();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Routine deleted')),
-                  );
-                },
+          onSave: _saveRoutine,
+          onDelete: routine == null ? null : () => _deleteRoutine(routine),
         ),
       ),
     );
@@ -481,10 +595,7 @@ class _RoutineMateAppState extends State<RoutineMateApp>
         routines: _routines,
         onAdd: () => _openAdd(),
         onEdit: _openAdd,
-        onDelete: (routine) {
-          setState(() => _routines.remove(routine));
-          _persistAll();
-        },
+        onDelete: _deleteRoutine,
       ),
       ScheduleScreen(
         routines: _routines,
@@ -1584,11 +1695,13 @@ class _TodayScreenState extends State<TodayScreen> {
                         child: CircularProgressIndicator(strokeWidth: 3),
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        'Loading routines from the backend...',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: c.text,
+                      Expanded(
+                        child: Text(
+                          'Loading routines from the backend...',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: c.text,
+                          ),
                         ),
                       ),
                     ],
@@ -1645,7 +1758,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 ),
               ),
-            if (dayRoutines.isEmpty)
+            if (dayRoutines.isEmpty && !isLoading && errorMessage == null)
               BoldBox(
                 padding: const EdgeInsets.symmetric(
                   vertical: 28,
@@ -2504,13 +2617,6 @@ class AllRoutinesScreen extends StatelessWidget {
                                 );
                                 if (confirmed == true) {
                                   onDelete(routine);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Routine deleted'),
-                                      ),
-                                    );
-                                  }
                                 }
                               },
                             ),
@@ -2771,7 +2877,9 @@ class AddEditRoutineScreen extends StatefulWidget {
   });
 
   final RoutineData? routine;
-  final ValueChanged<RoutineData> onSave;
+
+  /// Completes when the routine is stored, or throws [RoutineSyncException].
+  final Future<void> Function(RoutineData routine) onSave;
   final VoidCallback? onDelete;
 
   @override
@@ -2787,6 +2895,14 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
 
   /// After a failed save, re-check fields as they change so old errors clear.
   bool _showErrorsLive = false;
+
+  bool _isSaving = false;
+  String? _saveError;
+  final _saveErrorKey = GlobalKey();
+
+  /// Fixed for the life of the form, so retrying a failed save can never
+  /// create the routine twice.
+  late final String _routineId;
   late String _category;
   late String _emoji;
   DateTime? _deadline;
@@ -2811,6 +2927,7 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
   void initState() {
     super.initState();
     final routine = widget.routine;
+    _routineId = routine?.id ?? RoutineData._newId();
     _title = TextEditingController(text: routine?.title ?? '');
     _time = TextEditingController(text: routine?.time ?? '');
     _endTime = TextEditingController(text: routine?.endTime ?? '');
@@ -2830,6 +2947,70 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
     super.dispose();
   }
 
+  Future<void> _save() async {
+    if (_isSaving) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      setState(() => _showErrorsLive = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please check the highlighted fields')),
+      );
+      return;
+    }
+    if (_days.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select at least one repeat day')),
+      );
+      return;
+    }
+    final endTime = _endTime.text.trim();
+    final start = RoutineData.parseMinutes(_time.text);
+    final end = RoutineData.parseMinutes(endTime);
+    final routine = RoutineData(
+      id: _routineId,
+      title: _title.text.trim(),
+      time: _time.text.trim().isEmpty ? '07:00 PM' : _time.text.trim(),
+      endTime: endTime.isEmpty ? null : endTime,
+      durationMinutes: start != null && end != null
+          ? end - start
+          : widget.routine?.durationMinutes ?? 30,
+      repeatDays: _days,
+      category: _category,
+      done: widget.routine?.done ?? false,
+      emoji: _emoji,
+      deadline: _deadline,
+    );
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    try {
+      await widget.onSave(routine);
+      if (mounted) Navigator.of(context).pop();
+    } on RoutineSyncException catch (e) {
+      if (mounted) {
+        setState(() => _saveError = e.message);
+        _showSaveError();
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  /// The error sits at the bottom of a long form, so scroll until it and the
+  /// Save button are fully on screen.
+  void _showSaveError() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _saveErrorKey.currentContext;
+      if (box == null || !box.mounted) return;
+      Scrollable.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 250),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = RM.of(context);
@@ -2838,313 +3019,315 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
       padding: const EdgeInsets.only(top: 20, bottom: 10),
       child: Text(text, style: Theme.of(context).textTheme.titleMedium),
     );
-    return Scaffold(
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          autovalidateMode: _showErrorsLive
-              ? AutovalidateMode.always
-              : AutovalidateMode.disabled,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
-            children: [
-              Row(
-                children: [
-                  BoldIconButton(
-                    icon: Icons.arrow_back_rounded,
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isEdit ? 'EDIT' : 'NEW ROUTINE',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.6,
-                            color: c.muted,
-                          ),
-                        ),
-                        Text(
-                          isEdit ? 'Edit Routine' : 'Add Routine',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                      ],
+    return PopScope(
+      canPop: !_isSaving,
+      child: Scaffold(
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            autovalidateMode: _showErrorsLive
+                ? AutovalidateMode.always
+                : AutovalidateMode.disabled,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
+              children: [
+                Row(
+                  children: [
+                    BoldIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Back',
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
                     ),
-                  ),
-                ],
-              ),
-              label('What do you want to do?'),
-              TextFormField(
-                key: const Key('routineTitleField'),
-                controller: _title,
-                textInputAction: TextInputAction.next,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: c.text,
-                  fontSize: 16,
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Routine title is required';
-                  }
-                  return null;
-                },
-                decoration: const InputDecoration(
-                  labelText: 'Routine Title',
-                  hintText: 'e.g. Gym session',
-                  prefixIcon: Icon(Icons.edit_rounded),
-                ),
-              ),
-              label('Pick an icon'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 10,
-                children: [
-                  for (final icon in _icons)
-                    BoldChoice(
-                      selected: _emoji == icon,
-                      selectedColor: AppTheme.sunflower,
-                      padding: const EdgeInsets.all(9),
-                      onTap: () => setState(() => _emoji = icon),
-                      child: Text(icon, style: const TextStyle(fontSize: 22)),
-                    ),
-                ],
-              ),
-              label('When?'),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('routineTimeField'),
-                      controller: _time,
-                      readOnly: true,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: c.text,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Pick a start time';
-                        }
-                        return null;
-                      },
-                      onTap: () => _pickTime(_time),
-                      decoration: const InputDecoration(
-                        labelText: 'Start',
-                        prefixIcon: Icon(Icons.schedule_rounded),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('routineEndTimeField'),
-                      controller: _endTime,
-                      readOnly: true,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: c.text,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) return null;
-                        final start = RoutineData.parseMinutes(_time.text);
-                        final end = RoutineData.parseMinutes(value);
-                        if (start != null && end != null && end <= start) {
-                          return 'Must be after start';
-                        }
-                        return null;
-                      },
-                      onTap: () => _pickTime(_endTime),
-                      decoration: InputDecoration(
-                        labelText: 'End (optional)',
-                        prefixIcon: const Icon(Icons.timelapse_rounded),
-                        suffixIcon: _endTime.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Clear end time',
-                                icon: const Icon(Icons.close_rounded),
-                                onPressed: () =>
-                                    setState(() => _endTime.clear()),
-                              ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              label('Repeat on'),
-              Row(
-                children: [
-                  for (final day in _allDays)
+                    const SizedBox(width: 14),
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                        child: BoldChoice(
-                          selected: _days.contains(day),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          radius: 12,
-                          onTap: () => setState(() {
-                            if (_days.contains(day)) {
-                              _days.remove(day);
-                            } else {
-                              _days.add(day);
-                            }
-                          }),
-                          child: Center(
-                            child: Text(
-                              day,
-                              style: const TextStyle(fontSize: 12.5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isEdit ? 'EDIT' : 'NEW ROUTINE',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.6,
+                              color: c.muted,
+                            ),
+                          ),
+                          Text(
+                            isEdit ? 'Edit Routine' : 'Add Routine',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                label('What do you want to do?'),
+                TextFormField(
+                  key: const Key('routineTitleField'),
+                  controller: _title,
+                  textInputAction: TextInputAction.next,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: c.text,
+                    fontSize: 16,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Routine title is required';
+                    }
+                    return null;
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Routine Title',
+                    hintText: 'e.g. Gym session',
+                    prefixIcon: Icon(Icons.edit_rounded),
+                  ),
+                ),
+                label('Pick an icon'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  children: [
+                    for (final icon in _icons)
+                      BoldChoice(
+                        selected: _emoji == icon,
+                        selectedColor: AppTheme.sunflower,
+                        padding: const EdgeInsets.all(9),
+                        onTap: () => setState(() => _emoji = icon),
+                        child: Text(icon, style: const TextStyle(fontSize: 22)),
+                      ),
+                  ],
+                ),
+                label('When?'),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('routineTimeField'),
+                        controller: _time,
+                        readOnly: true,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: c.text,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Pick a start time';
+                          }
+                          return null;
+                        },
+                        onTap: () => _pickTime(_time),
+                        decoration: const InputDecoration(
+                          labelText: 'Start',
+                          prefixIcon: Icon(Icons.schedule_rounded),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        key: const Key('routineEndTimeField'),
+                        controller: _endTime,
+                        readOnly: true,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: c.text,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return null;
+                          }
+                          final start = RoutineData.parseMinutes(_time.text);
+                          final end = RoutineData.parseMinutes(value);
+                          if (start != null && end != null && end <= start) {
+                            return 'Must be after start';
+                          }
+                          return null;
+                        },
+                        onTap: () => _pickTime(_endTime),
+                        decoration: InputDecoration(
+                          labelText: 'End (optional)',
+                          prefixIcon: const Icon(Icons.timelapse_rounded),
+                          suffixIcon: _endTime.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear end time',
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: () =>
+                                      setState(() => _endTime.clear()),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                label('Repeat on'),
+                Row(
+                  children: [
+                    for (final day in _allDays)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                          child: BoldChoice(
+                            selected: _days.contains(day),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            radius: 12,
+                            onTap: () => setState(() {
+                              if (_days.contains(day)) {
+                                _days.remove(day);
+                              } else {
+                                _days.add(day);
+                              }
+                            }),
+                            child: Center(
+                              child: Text(
+                                day,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              label('Category'),
-              Row(
-                children: [
-                  for (final cat in const ['Study', 'Health', 'Personal'])
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: BoldChoice(
-                          selected: _category == cat,
-                          selectedColor: CategoryStyle.of(cat).fill,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          onTap: () => setState(() => _category = cat),
-                          child: Column(
-                            children: [
-                              Icon(
-                                CategoryStyle.of(cat).icon,
-                                size: 22,
-                                color: _category == cat ? AppTheme.ink : c.text,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(cat),
-                            ],
+                  ],
+                ),
+                label('Category'),
+                Row(
+                  children: [
+                    for (final cat in const ['Study', 'Health', 'Personal'])
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: BoldChoice(
+                            selected: _category == cat,
+                            selectedColor: CategoryStyle.of(cat).fill,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            onTap: () => setState(() => _category = cat),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  CategoryStyle.of(cat).icon,
+                                  size: 22,
+                                  color: _category == cat
+                                      ? AppTheme.ink
+                                      : c.text,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(cat),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              label('Deadline'),
-              BoldBox(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
-                color: _deadline == null ? c.card : const Color(0xFFFFD6CF),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now().subtract(
-                      const Duration(days: 365),
-                    ),
-                    lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-                    initialDate: _deadline ?? DateTime.now(),
-                  );
-                  if (picked != null) setState(() => _deadline = picked);
-                },
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.flag_rounded,
-                      color: _deadline == null ? c.text : AppTheme.ink,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _deadline == null
-                            ? 'Add a deadline (optional)'
-                            : 'Due ${_deadline!.day}/${_deadline!.month}/${_deadline!.year}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: _deadline == null ? c.text : AppTheme.ink,
-                        ),
-                      ),
-                    ),
-                    if (_deadline != null)
-                      GestureDetector(
-                        onTap: () => setState(() => _deadline = null),
-                        child: const Tooltip(
-                          message: 'Remove deadline',
-                          child: Icon(Icons.close_rounded, color: AppTheme.ink),
-                        ),
-                      )
-                    else
-                      Icon(Icons.chevron_right_rounded, color: c.text),
                   ],
                 ),
-              ),
-              const SizedBox(height: 28),
-              BoldButton(
-                label: 'Save Routine',
-                icon: Icons.check_rounded,
-                onPressed: () {
-                  if (!(_formKey.currentState?.validate() ?? false)) {
-                    setState(() => _showErrorsLive = true);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Please check the highlighted fields'),
+                label('Deadline'),
+                BoldBox(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  color: _deadline == null ? c.card : const Color(0xFFFFD6CF),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now().subtract(
+                        const Duration(days: 365),
                       ),
-                    );
-                    return;
-                  }
-                  if (_days.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Select at least one repeat day'),
+                      lastDate: DateTime.now().add(
+                        const Duration(days: 365 * 2),
                       ),
+                      initialDate: _deadline ?? DateTime.now(),
                     );
-                    return;
-                  }
-                  final title = _title.text.trim();
-                  final endTime = _endTime.text.trim();
-                  final start = RoutineData.parseMinutes(_time.text);
-                  final end = RoutineData.parseMinutes(endTime);
-                  widget.onSave(
-                    RoutineData(
-                      id: widget.routine?.id,
-                      endTime: endTime.isEmpty ? null : endTime,
-                      durationMinutes: start != null && end != null
-                          ? end - start
-                          : widget.routine?.durationMinutes ?? 30,
-                      title: title,
-                      time: _time.text.trim().isEmpty
-                          ? '07:00 PM'
-                          : _time.text.trim(),
-                      repeatDays: _days,
-                      category: _category,
-                      done: widget.routine?.done ?? false,
-                      emoji: _emoji,
-                      deadline: _deadline,
-                    ),
-                  );
-                  Navigator.of(context).pop();
-                },
-              ),
-              if (widget.onDelete != null) ...[
-                const SizedBox(height: 12),
-                BoldButton(
-                  label: 'Delete Routine',
-                  icon: Icons.delete_rounded,
-                  color: const Color(0xFFFFD6CF),
-                  onPressed: () {
-                    widget.onDelete?.call();
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    }
+                    if (picked != null) setState(() => _deadline = picked);
                   },
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.flag_rounded,
+                        color: _deadline == null ? c.text : AppTheme.ink,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _deadline == null
+                              ? 'Add a deadline (optional)'
+                              : 'Due ${_deadline!.day}/${_deadline!.month}/${_deadline!.year}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: _deadline == null ? c.text : AppTheme.ink,
+                          ),
+                        ),
+                      ),
+                      if (_deadline != null)
+                        GestureDetector(
+                          onTap: () => setState(() => _deadline = null),
+                          child: const Tooltip(
+                            message: 'Remove deadline',
+                            child: Icon(
+                              Icons.close_rounded,
+                              color: AppTheme.ink,
+                            ),
+                          ),
+                        )
+                      else
+                        Icon(Icons.chevron_right_rounded, color: c.text),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 28),
+                if (_saveError != null)
+                  Padding(
+                    key: _saveErrorKey,
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: BoldBox(
+                      color: const Color(0xFFFFD6CF),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            color: AppTheme.ink,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Not saved. $_saveError',
+                              style: const TextStyle(
+                                color: AppTheme.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                BoldButton(
+                  label: 'Save Routine',
+                  icon: Icons.check_rounded,
+                  loading: _isSaving,
+                  onPressed: _save,
+                ),
+                if (widget.onDelete != null) ...[
+                  const SizedBox(height: 12),
+                  BoldButton(
+                    label: 'Delete Routine',
+                    icon: Icons.delete_rounded,
+                    color: const Color(0xFFFFD6CF),
+                    onPressed: _isSaving
+                        ? null
+                        : () {
+                            widget.onDelete?.call();
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Signed in, and the document belongs to this user.
+    function owns(data) {
+      return request.auth != null && data.userId == request.auth.uid;
+    }
+
+    // A routine can only be read or changed by the user who owns it. Its
+    // document ID starts with the owner's UID.
+    match /routines/{docId} {
+      allow read: if owns(resource.data);
+      allow create: if owns(request.resource.data)
+                    && docId == request.auth.uid + '_' + request.resource.data.routineId
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() > 0;
+      allow update: if owns(resource.data) && owns(request.resource.data);
+      allow delete: if request.auth != null
+                    && (resource == null || owns(resource.data));
+    }
+
+    // Everything else stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
