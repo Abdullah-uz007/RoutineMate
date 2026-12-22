@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/repositories/api_practice_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../widgets/bold_ui.dart';
 import '../widgets/routine_widgets.dart';
 
 class RoutineData {
@@ -496,35 +497,23 @@ class _RoutineMateAppState extends State<RoutineMateApp>
 
     return Scaffold(
       body: IndexedStack(index: _tab, children: screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today),
-            label: 'Today',
+      bottomNavigationBar: BoldNavBar(
+        index: _tab,
+        onChanged: (index) => setState(() => _tab = index),
+        items: const [
+          (Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, 'Today'),
+          (
+            Icons.format_list_bulleted_rounded,
+            Icons.format_list_bulleted_rounded,
+            'Routines',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt),
-            label: 'All Routines',
+          (
+            Icons.calendar_month_outlined,
+            Icons.calendar_month_rounded,
+            'Schedule',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'Schedule',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.timer_outlined),
-            selectedIcon: Icon(Icons.timer),
-            label: 'Time',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Progress',
-          ),
+          (Icons.timer_outlined, Icons.timer_rounded, 'Time'),
+          (Icons.insights_outlined, Icons.insights_rounded, 'Progress'),
         ],
       ),
     );
@@ -610,246 +599,221 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
+    final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: widget.isDarkMode ? 'Use light mode' : 'Use dark mode',
-            onPressed: widget.onToggleTheme,
-            icon: Icon(
-              widget.isDarkMode
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
+      body: Stack(
+        children: [
+          const Positioned(
+            top: -120,
+            right: -70,
+            child: _Blob(size: 210, color: AppTheme.sunflower),
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final horizontalPadding = constraints.maxWidth >= 700 ? 48.0 : 20.0;
-            return Center(
+          const Positioned(
+            top: 560,
+            left: -50,
+            child: _Blob(size: 120, color: AppTheme.blush),
+          ),
+          const Positioned(
+            top: 600,
+            right: -30,
+            child: _Blob(size: 70, color: AppTheme.mint),
+          ),
+          SafeArea(
+            child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    24,
-                    horizontalPadding,
-                    24,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 30),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            AppTheme.skyBlue,
-                            AppTheme.primary,
-                            AppTheme.sunset,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          stops: [0.0, 0.65, 1.0],
+                    Row(
+                      children: [
+                        const _SunMark(size: 44),
+                        const SizedBox(width: 10),
+                        Text(
+                          'RoutineMate',
+                          style: TextStyle(
+                            fontFamily: AppTheme.display,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 21,
+                            color: c.text,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x24325678),
-                            blurRadius: 24,
-                            offset: Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 62,
-                            height: 62,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Icon(
-                              Icons.wb_sunny_rounded,
-                              color: AppTheme.flowerGold,
-                              size: 34,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'RoutineMate',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Plan better. Stay consistent.',
-                            style: TextStyle(
-                              color: Color(0xFFE0ECFF),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
+                        const Spacer(),
+                        BoldIconButton(
+                          icon: widget.isDarkMode
+                              ? Icons.light_mode_rounded
+                              : Icons.dark_mode_rounded,
+                          tooltip: widget.isDarkMode
+                              ? 'Use light mode'
+                              : 'Use dark mode',
+                          onPressed: widget.onToggleTheme,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 34),
+                    Text(
+                      'Plan better.\nStay consistent.',
+                      style: text.headlineLarge?.copyWith(
+                        fontSize: 44,
+                        height: 1.0,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Card(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(color: AppTheme.border),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Routines, deadlines and focus time in one place, with a garden that grows every time you finish something.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.4,
+                        color: c.muted,
+                        fontWeight: FontWeight.w500,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(22),
+                    ),
+                    const SizedBox(height: 18),
+                    const Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Tag(
+                          text: 'Sky Garden',
+                          color: AppTheme.mint,
+                          icon: Icons.local_florist_rounded,
+                        ),
+                        Tag(
+                          text: 'Focus timer',
+                          color: AppTheme.sunflower,
+                          icon: Icons.timer_rounded,
+                        ),
+                        Tag(
+                          text: 'Weekly progress',
+                          color: AppTheme.lilac,
+                          icon: Icons.insights_rounded,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    BoldBox(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                      child: Form(
+                        key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
                               'Welcome Back',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
+                              style: text.headlineMedium?.copyWith(
+                                fontSize: 26,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Text(
                               'Sign in to view and manage your routines',
                               style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                fontSize: 13,
+                                color: c.muted,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            TextFormField(
+                              key: const Key('emailField'),
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: c.text,
+                              ),
+                              validator: (value) {
+                                final email = value?.trim() ?? '';
+                                if (email.isEmpty) {
+                                  return 'University email is required';
+                                }
+                                if (!email.contains('@') ||
+                                    !email.contains('.')) {
+                                  return 'Enter a valid email address';
+                                }
+                                return null;
+                              },
+                              decoration: const InputDecoration(
+                                labelText: 'University Email',
+                                prefixIcon: Icon(Icons.alternate_email_rounded),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            TextFormField(
+                              key: const Key('passwordField'),
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) => _submit(),
+                              autofillHints: const [AutofillHints.password],
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: c.text,
+                              ),
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Password is required';
+                                }
+                                if (value.length < 6) {
+                                  return 'Password must be at least 6 characters';
+                                }
+                                return null;
+                              },
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon: const Icon(Icons.lock_rounded),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePassword
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_rounded
+                                        : Icons.visibility_off_rounded,
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 20),
-                            Form(
-                              key: _formKey,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  TextFormField(
-                                    key: const Key('emailField'),
-                                    controller: _emailController,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textInputAction: TextInputAction.next,
-                                    autofillHints: const [AutofillHints.email],
-                                    validator: (value) {
-                                      final email = value?.trim() ?? '';
-                                      if (email.isEmpty) {
-                                        return 'University email is required';
-                                      }
-                                      if (!email.contains('@') ||
-                                          !email.contains('.')) {
-                                        return 'Enter a valid email address';
-                                      }
-                                      return null;
-                                    },
-                                    decoration: const InputDecoration(
-                                      labelText: 'University Email',
-                                      prefixIcon: Icon(Icons.email_outlined),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    key: const Key('passwordField'),
-                                    controller: _passwordController,
-                                    obscureText: _obscurePassword,
-                                    textInputAction: TextInputAction.done,
-                                    onFieldSubmitted: (_) => _submit(),
-                                    autofillHints: const [
-                                      AutofillHints.password,
-                                    ],
-                                    validator: (value) {
-                                      if (value == null || value.isEmpty) {
-                                        return 'Password is required';
-                                      }
-                                      if (value.length < 6) {
-                                        return 'Password must be at least 6 characters';
-                                      }
-                                      return null;
-                                    },
-                                    decoration: InputDecoration(
-                                      labelText: 'Password',
-                                      prefixIcon: const Icon(
-                                        Icons.lock_outline,
-                                      ),
-                                      suffixIcon: IconButton(
-                                        tooltip: _obscurePassword
-                                            ? 'Show password'
-                                            : 'Hide password',
-                                        onPressed: () => setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        }),
-                                        icon: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  FilledButton(
-                                    onPressed: _isSigningIn ? null : _submit,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size.fromHeight(48),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: _isSigningIn
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Text(
-                                            'Sign In',
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                  ),
-                                ],
-                              ),
+                            BoldButton(
+                              label: 'Sign In',
+                              icon: Icons.arrow_forward_rounded,
+                              loading: _isSigningIn,
+                              onPressed: _submit,
                             ),
                             if (_authError != null) ...[
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF1F2),
-                                  borderRadius: BorderRadius.circular(10),
+                                  color: const Color(0xFFFFD6CF),
+                                  borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
-                                    color: const Color(0xFFFCA5A5),
+                                    color: AppTheme.ink,
+                                    width: 2,
                                   ),
                                 ),
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Icon(
-                                      Icons.error_outline,
-                                      color: AppTheme.danger,
-                                      size: 18,
+                                      Icons.error_rounded,
+                                      color: AppTheme.ink,
+                                      size: 20,
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         _authError!,
-                                        style: TextStyle(
-                                          color: AppTheme.danger,
-                                          fontSize: 12,
+                                        style: const TextStyle(
+                                          color: AppTheme.ink,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
@@ -857,33 +821,34 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 11,
                               ),
                               decoration: BoxDecoration(
-                                color: AppTheme.primarySoft,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: const Color(0xFFBFDBFE),
+                                color: AppTheme.sunflower.withValues(
+                                  alpha: 0.35,
                                 ),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: c.line, width: 1.5),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
                                   Icon(
-                                    Icons.verified_user_outlined,
+                                    Icons.key_rounded,
                                     size: 18,
-                                    color: AppTheme.primaryDark,
+                                    color: c.text,
                                   ),
-                                  SizedBox(width: 8),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'Demo account: demo@routinemate.app / routine123',
+                                      'Demo: demo@routinemate.app · routine123',
                                       style: TextStyle(
-                                        color: AppTheme.primaryDark,
-                                        fontSize: 11,
+                                        color: c.text,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
@@ -897,12 +862,52 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   ],
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _Blob extends StatelessWidget {
+  const _Blob({required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      border: Border.all(color: RM.of(context).line, width: 2),
+    ),
+  );
+}
+
+/// The RoutineMate mark: a sun on a white tile.
+class _SunMark extends StatelessWidget {
+  const _SunMark({this.size = 44});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(size * 0.3),
+      border: Border.all(color: AppTheme.ink, width: 2),
+      boxShadow: const [BoxShadow(color: AppTheme.ink, offset: Offset(0, 3))],
+    ),
+    child: Icon(
+      Icons.wb_sunny_rounded,
+      color: const Color(0xFFFFA51F),
+      size: size * 0.62,
+    ),
+  );
 }
 
 class SkyGardenWidget extends StatefulWidget {
@@ -967,19 +972,21 @@ class _SkyGardenWidgetState extends State<SkyGardenWidget>
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
     final done = widget.routines.where((routine) => routine.done).length;
     final fullBloom =
         widget.routines.isNotEmpty && done == widget.routines.length;
 
     return RepaintBoundary(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
+      child: BoldBox(
+        padding: EdgeInsets.zero,
+        radius: 24,
+        clip: true,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // The garden itself, with nothing covering the flowers.
             SizedBox(
-              height: 250,
+              height: 232,
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -996,49 +1003,23 @@ class _SkyGardenWidgetState extends State<SkyGardenWidget>
                     ),
                   ),
                   Positioned(
-                    left: 14,
-                    right: 14,
+                    left: 12,
+                    right: 12,
                     top: 12,
                     child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xCCFFFFFF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            _period,
-                            style: TextStyle(
-                              color: AppTheme.primaryDark,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
+                        Tag(
+                          text: _period,
+                          color: Colors.white,
+                          icon: Icons.schedule_rounded,
                         ),
                         const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xCCFFFFFF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            fullBloom
-                                ? 'Full bloom'
-                                : '$done / ${widget.routines.length} grown',
-                            style: TextStyle(
-                              color: AppTheme.primaryDark,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                        Tag(
+                          text: fullBloom
+                              ? 'Full bloom'
+                              : '$done / ${widget.routines.length} grown',
+                          color: AppTheme.sunflower,
+                          icon: Icons.local_florist_rounded,
                         ),
                       ],
                     ),
@@ -1046,29 +1027,47 @@ class _SkyGardenWidgetState extends State<SkyGardenWidget>
                 ],
               ),
             ),
-            // Time-of-day preview, in its own strip below the garden.
+            Container(height: 2, color: c.line),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
                 children: [
-                  Slider(
-                    value: widget.previewHour,
-                    min: 5,
-                    max: 23,
-                    divisions: 72,
-                    activeColor: AppTheme.primary,
-                    onChanged: widget.onHourChanged,
-                  ),
+                  Icon(Icons.wb_twilight_rounded, size: 18, color: c.text),
+                  const SizedBox(width: 6),
                   Text(
-                    '${_formatHour(widget.previewHour)}  •  Drag to preview the day',
+                    _formatHour(widget.previewHour),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontFamily: AppTheme.display,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      color: c.text,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Drag to preview the day',
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Slider(
+                value: widget.previewHour,
+                min: 5,
+                max: 23,
+                divisions: 72,
+                onChanged: widget.onHourChanged,
               ),
             ),
           ],
@@ -1088,6 +1087,7 @@ class _SkyGardenWidgetState extends State<SkyGardenWidget>
   }
 }
 
+/// Paints the Sky Garden as an outlined "sticker" illustration.
 class _SkyGardenPainter extends CustomPainter {
   _SkyGardenPainter({
     required this.hour,
@@ -1101,179 +1101,209 @@ class _SkyGardenPainter extends CustomPainter {
   final double animation;
   final bool fullBloom;
 
+  static const _ink = AppTheme.ink;
+  static const _petals = [
+    AppTheme.tomato,
+    AppTheme.sunflower,
+    AppTheme.cobalt,
+    AppTheme.blush,
+    AppTheme.lilac,
+    AppTheme.mint,
+  ];
+
+  Paint _stroke([double w = 2.2]) => Paint()
+    ..color = _ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeJoin = StrokeJoin.round
+    ..strokeCap = StrokeCap.round;
+
+  bool get _night => hour >= 20 || hour < 5;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final night = hour >= 20 || hour < 5;
     final evening = hour >= 17 && hour < 20;
     final dawn = hour >= 5 && hour < 8;
-    final top = night
-        ? const Color(0xFF171A46)
+    final colors = _night
+        ? const [Color(0xFF1B1446), Color(0xFF4B2F8F)]
         : dawn
-        ? const Color(0xFF7A78B8)
+        ? const [Color(0xFFFF8F6B), Color(0xFFFFD98A)]
         : evening
-        ? const Color(0xFF7C77C4)
-        : const Color(0xFF74BEE9);
-    final horizon = night
-        ? const Color(0xFF36366F)
-        : dawn
-        ? const Color(0xFFFFCFA8)
-        : evening
-        ? const Color(0xFFFFB57F)
-        : const Color(0xFFFFE8C7);
-
-    final skyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [top, horizon],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, skyPaint);
-
-    _drawSunAndMoon(canvas, size, night);
+        ? const [Color(0xFFFF5A36), Color(0xFFFFBE6B)]
+        : const [Color(0xFF4FB8FF), Color(0xFFC8F0FF)];
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(Offset.zero & size),
+    );
+    if (_night) _drawStars(canvas, size);
+    _drawSunAndMoon(canvas, size);
     _drawClouds(canvas, size);
-    if (night) _drawStars(canvas, size);
     _drawHills(canvas, size);
     _drawPond(canvas, size);
     _drawFlowers(canvas, size);
-    if (night) _drawFireflies(canvas, size);
+    if (_night || fullBloom) _drawFireflies(canvas, size);
   }
 
-  void _drawSunAndMoon(Canvas canvas, Size size, bool night) {
+  void _drawSunAndMoon(Canvas canvas, Size size) {
     final progress = ((hour - 5) / 18).clamp(0.0, 1.0);
-    final cx = 28 + (size.width - 56) * progress;
+    final cx = 30 + (size.width - 60) * progress;
     final cy =
-        size.height * 0.68 - math.sin(progress * math.pi) * size.height * 0.50;
+        size.height * 0.62 - math.sin(progress * math.pi) * size.height * 0.40;
     final center = Offset(cx, cy);
-    final glowPaint = Paint()
-      ..color = (night ? const Color(0xFFF4F1FF) : const Color(0xFFFFC85A))
-          .withValues(alpha: night ? 0.10 : 0.22)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
-    canvas.drawCircle(center, 34, glowPaint);
-    canvas.drawCircle(
-      center,
-      night ? 10 : 16,
-      Paint()
-        ..color = night ? const Color(0xFFF7F4D3) : const Color(0xFFFFD56A),
-    );
+    if (_night) {
+      canvas.drawCircle(center, 15, Paint()..color = const Color(0xFFFFF4E0));
+      canvas.drawCircle(
+        center + const Offset(6, -4),
+        11,
+        Paint()..color = const Color(0xFF2C2066),
+      );
+      canvas.drawCircle(center, 15, _stroke());
+      return;
+    }
+    final spin = animation * math.pi * 2;
+    for (var i = 0; i < 8; i++) {
+      final a = spin / 4 + i * math.pi / 4;
+      canvas.drawLine(
+        center + Offset(math.cos(a), math.sin(a)) * 24,
+        center + Offset(math.cos(a), math.sin(a)) * 31,
+        _stroke(3),
+      );
+    }
+    canvas.drawCircle(center, 18, Paint()..color = AppTheme.sunflower);
+    canvas.drawCircle(center, 18, _stroke());
   }
 
   void _drawStars(Canvas canvas, Size size) {
-    final stars = <Offset>[
-      Offset(size.width * .10, 42),
-      Offset(size.width * .24, 20),
-      Offset(size.width * .42, 50),
-      Offset(size.width * .58, 24),
-      Offset(size.width * .72, 58),
-      Offset(size.width * .88, 28),
-      Offset(size.width * .94, 82),
+    const spots = [
+      [.08, 40.0],
+      [.22, 22.0],
+      [.40, 52.0],
+      [.56, 26.0],
+      [.70, 60.0],
+      [.86, 30.0],
+      [.93, 86.0],
+      [.32, 90.0],
     ];
-    for (var i = 0; i < stars.length; i++) {
-      final pulse = .55 + math.sin(animation * math.pi * 2 + i) * .25;
-      canvas.drawCircle(
-        stars[i],
-        1.2,
-        Paint()..color = Colors.white.withValues(alpha: pulse),
-      );
+    for (var i = 0; i < spots.length; i++) {
+      final p = Offset(size.width * spots[i][0], spots[i][1]);
+      final s = 2.2 + 1.2 * math.sin(animation * math.pi * 2 + i);
+      final star = Path()
+        ..moveTo(p.dx, p.dy - s * 2)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx + s * 2, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + s * 2)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx - s * 2, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - s * 2);
+      canvas.drawPath(star, Paint()..color = const Color(0xFFFFF4E0));
     }
   }
 
   void _drawClouds(Canvas canvas, Size size) {
-    for (var i = 0; i < 3; i++) {
+    final fill = Paint()
+      ..color = _night ? const Color(0xFF6E5AB8) : Colors.white;
+    for (var i = 0; i < 2; i++) {
       final base =
-          ((animation * (18 + i * 4) + i * size.width * .38) %
-              (size.width + 120)) -
-          60;
-      final y = 48 + i * 31.0;
-      final paint = Paint()
-        ..color = Colors.white.withValues(alpha: hour >= 20 ? .10 : .42);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(base, y), width: 62, height: 12),
-        paint,
+          ((animation * (26 + i * 8) * 4 + i * size.width * .55) %
+              (size.width + 140)) -
+          70;
+      final y = 54 + i * 34.0;
+      final puffs = [
+        Offset(base - 16, y),
+        Offset(base + 4, y - 8),
+        Offset(base + 22, y),
+      ];
+      const radii = [11.0, 15.0, 11.0];
+      final body = RRect.fromRectAndRadius(
+        Rect.fromLTWH(base - 26, y - 2, 60, 14),
+        const Radius.circular(7),
       );
-      canvas.drawCircle(Offset(base - 18, y - 5), 10, paint);
-      canvas.drawCircle(Offset(base + 4, y - 9), 14, paint);
+      for (var k = 0; k < 3; k++) {
+        canvas.drawCircle(puffs[k], radii[k], _stroke(4.4));
+      }
+      canvas.drawRRect(body, _stroke(4.4));
+      for (var k = 0; k < 3; k++) {
+        canvas.drawCircle(puffs[k], radii[k], fill);
+      }
+      canvas.drawRRect(body, fill);
     }
   }
 
   void _drawHills(Canvas canvas, Size size) {
     final far = Path()
-      ..moveTo(0, size.height * .65)
+      ..moveTo(-4, size.height * .62)
       ..quadraticBezierTo(
-        size.width * .20,
-        size.height * .48,
-        size.width * .40,
-        size.height * .66,
+        size.width * .22,
+        size.height * .42,
+        size.width * .44,
+        size.height * .62,
       )
       ..quadraticBezierTo(
-        size.width * .65,
-        size.height * .43,
-        size.width,
-        size.height * .63,
+        size.width * .70,
+        size.height * .40,
+        size.width + 4,
+        size.height * .60,
       )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
+      ..lineTo(size.width + 4, size.height + 4)
+      ..lineTo(-4, size.height + 4)
       ..close();
     canvas.drawPath(
       far,
-      Paint()..color = const Color(0xFF6B9A77).withValues(alpha: .88),
+      Paint()
+        ..color = _night ? const Color(0xFF2F6B4F) : const Color(0xFF7DD87F),
     );
-
+    canvas.drawPath(far, _stroke());
     final near = Path()
-      ..moveTo(0, size.height * .72)
+      ..moveTo(-4, size.height * .72)
       ..quadraticBezierTo(
-        size.width * .28,
-        size.height * .58,
-        size.width * .52,
-        size.height * .73,
-      )
-      ..quadraticBezierTo(
-        size.width * .76,
+        size.width * .30,
         size.height * .56,
-        size.width,
-        size.height * .69,
+        size.width * .54,
+        size.height * .72,
       )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
+      ..quadraticBezierTo(
+        size.width * .78,
+        size.height * .58,
+        size.width + 4,
+        size.height * .68,
+      )
+      ..lineTo(size.width + 4, size.height + 4)
+      ..lineTo(-4, size.height + 4)
       ..close();
-    canvas.drawPath(near, Paint()..color = const Color(0xFF39795A));
+    canvas.drawPath(
+      near,
+      Paint()..color = _night ? const Color(0xFF145C3B) : AppTheme.leaf,
+    );
+    canvas.drawPath(near, _stroke());
   }
 
   void _drawPond(Canvas canvas, Size size) {
-    final pondTop = size.height * .68;
-    final pondRect = Rect.fromLTWH(
-      size.width * .12,
-      pondTop,
-      size.width * .76,
-      size.height * .24,
+    final rect = Rect.fromLTWH(
+      size.width * .18,
+      size.height * .63,
+      size.width * .64,
+      size.height * .14,
     );
-    final pondPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [const Color(0xD098C1D1), const Color(0xCC476F86)],
-      ).createShader(pondRect);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(60));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(pondRect, const Radius.circular(80)),
-      pondPaint,
+      rrect,
+      Paint()
+        ..color = _night ? const Color(0xFF3B4FA8) : const Color(0xFF4FB8FF),
     );
-
-    for (var i = 0; i < 5; i++) {
-      final y = pondTop + 12.0 + i * 11;
-      final wave = math.sin(animation * math.pi * 2 + i * .8) * 5;
-      final ripple = Path()
-        ..moveTo(size.width * .30 + wave, y)
-        ..quadraticBezierTo(
-          size.width * .50,
-          y + 4,
-          size.width * .70 - wave,
-          y,
-        );
-      canvas.drawPath(
-        ripple,
+    canvas.drawRRect(rrect, _stroke());
+    for (var i = 0; i < 3; i++) {
+      final y = rect.top + 9 + i * 7.0;
+      final wave = math.sin(animation * math.pi * 2 + i * .8) * 6;
+      canvas.drawLine(
+        Offset(rect.left + 34 + wave + i * 12, y),
+        Offset(rect.right - 50 - wave + i * 6, y),
         Paint()
-          ..color = Colors.white.withValues(alpha: .28)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1,
+          ..color = Colors.white.withValues(alpha: .7)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
       );
     }
   }
@@ -1281,31 +1311,32 @@ class _SkyGardenPainter extends CustomPainter {
   void _drawFlowers(Canvas canvas, Size size) {
     if (routines.isEmpty) return;
     final count = routines.length;
-    final spacing = size.width * .76 / (count + 1);
+    final spacing = size.width * .80 / (count + 1);
     for (var i = 0; i < count; i++) {
-      final routine = routines[i];
-      final x = size.width * .12 + spacing * (i + 1);
-      final baseY = size.height * .82;
-      final growth = routine.done ? 1.0 : .12;
-      final spring = routine.done
-          ? math.sin(animation * math.pi * 4 + i) * .015
-          : 0.0;
-      final stemHeight = (46 + i % 2 * 10) * (growth + spring);
-      canvas.drawLine(
-        Offset(x, baseY),
-        Offset(x, baseY - stemHeight),
-        Paint()
-          ..color = const Color(0xFF2F704D)
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round,
-      );
-
-      if (growth > .12) {
-        final leafY = baseY - stemHeight * .52;
-        _drawLeaf(canvas, Offset(x - 5, leafY), -1);
-        _drawLeaf(canvas, Offset(x + 5, leafY - 8), 1);
-        _drawFlower(canvas, Offset(x, baseY - stemHeight), i);
+      final x = size.width * .10 + spacing * (i + 1);
+      final baseY = size.height * .93;
+      if (!routines[i].done) {
+        canvas.drawLine(Offset(x, baseY), Offset(x, baseY - 10), _stroke(3));
+        canvas.drawCircle(
+          Offset(x, baseY - 13),
+          5.5,
+          Paint()..color = const Color(0xFF2BC47A),
+        );
+        canvas.drawCircle(Offset(x, baseY - 13), 5.5, _stroke(1.8));
+        continue;
       }
+      final sway = math.sin(animation * math.pi * 4 + i) * 2.2;
+      final stemHeight = 52.0 + (i % 2) * 12;
+      final top = Offset(x + sway, baseY - stemHeight);
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, baseY)
+          ..quadraticBezierTo(x - 4, baseY - stemHeight * .5, top.dx, top.dy),
+        _stroke(3.4),
+      );
+      _drawLeaf(canvas, Offset(x - 2, baseY - stemHeight * .42), -1);
+      _drawLeaf(canvas, Offset(x + 1, baseY - stemHeight * .62), 1);
+      _drawFlower(canvas, top, i);
     }
   }
 
@@ -1315,52 +1346,59 @@ class _SkyGardenPainter extends CustomPainter {
     canvas.scale(direction.toDouble(), 1);
     final leaf = Path()
       ..moveTo(0, 0)
-      ..quadraticBezierTo(16, -16, 28, 0)
-      ..quadraticBezierTo(14, 8, 0, 0)
+      ..quadraticBezierTo(10, -12, 20, -4)
+      ..quadraticBezierTo(10, 6, 0, 0)
       ..close();
-    canvas.drawPath(leaf, Paint()..color = const Color(0xFF79A96D));
+    canvas.drawPath(leaf, Paint()..color = const Color(0xFF2BC47A));
+    canvas.drawPath(leaf, _stroke(1.6));
     canvas.restore();
   }
 
   void _drawFlower(Canvas canvas, Offset center, int index) {
-    final petalColor = [
-      AppTheme.flowerPink,
-      AppTheme.flowerGold,
-      const Color(0xFFA8A6FF),
-      const Color(0xFF80CDB4),
-    ][index % 4];
+    final color = _petals[index % _petals.length];
+    final bloom = fullBloom
+        ? 1.0 + math.sin(animation * math.pi * 6 + index) * 0.04
+        : 1.0;
     for (var i = 0; i < 6; i++) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
-      canvas.rotate(i * math.pi / 3);
+      canvas.rotate(i * math.pi / 3 + animation * 0.6);
+      canvas.scale(bloom);
       final petal = Path()
         ..moveTo(0, 0)
-        ..quadraticBezierTo(8, -18, 0, -27)
-        ..quadraticBezierTo(-8, -18, 0, 0)
+        ..quadraticBezierTo(10, -14, 0, -24)
+        ..quadraticBezierTo(-10, -14, 0, 0)
         ..close();
-      canvas.drawPath(
-        petal,
-        Paint()
-          ..color = petalColor
-          ..style = PaintingStyle.fill,
-      );
+      canvas.drawPath(petal, Paint()..color = color);
+      canvas.drawPath(petal, _stroke(1.8));
       canvas.restore();
     }
-    canvas.drawCircle(center, 7, Paint()..color = const Color(0xFF7A4A12));
+    canvas.drawCircle(
+      center,
+      6.5,
+      Paint()
+        ..color = color == AppTheme.sunflower
+            ? AppTheme.tomato
+            : AppTheme.sunflower,
+    );
+    canvas.drawCircle(center, 6.5, _stroke(1.8));
   }
 
   void _drawFireflies(Canvas canvas, Size size) {
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 9; i++) {
       final t = animation * math.pi * 2 + i * .9;
       final offset = Offset(
-        size.width * (.12 + (i * .11) % .76) + math.sin(t) * 7,
-        size.height * (.54 + (i % 3) * .07) + math.cos(t * .7) * 5,
+        size.width * (.10 + (i * .107) % .80) + math.sin(t) * 8,
+        size.height * (.40 + (i % 3) * .08) + math.cos(t * .7) * 6,
       );
-      final glow = Paint()
-        ..color = const Color(0xFFFFEBAA).withValues(alpha: .24)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-      canvas.drawCircle(offset, 5, glow);
-      canvas.drawCircle(offset, 1.2, Paint()..color = const Color(0xFFFFEFA8));
+      canvas.drawCircle(
+        offset,
+        6,
+        Paint()
+          ..color = AppTheme.sunflower.withValues(alpha: .35)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.drawCircle(offset, 1.8, Paint()..color = const Color(0xFFFFF1B0));
     }
   }
 
@@ -1430,293 +1468,370 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
     final now = DateTime.now();
     final isToday = _isSameDay(selectedDate, now);
     final dayRoutines = _routinesOn(routines, selectedDate);
     final todayRoutines = _routinesOn(routines, now);
-    final dateLabel = [
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
-    ][selectedDate.weekday - 1];
-    final month = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ][selectedDate.month - 1];
+    final doneCount = todayRoutines.where((r) => r.done).length;
+    final left = todayRoutines.length - doneCount;
+    final greeting = now.hour < 12
+        ? 'Good morning'
+        : now.hour < 18
+        ? 'Good afternoon'
+        : 'Good evening';
+    final fraction = todayRoutines.isEmpty
+        ? 0.0
+        : doneCount / todayRoutines.length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
           children: [
-            Text(
-              DateTime.now().hour < 12
-                  ? 'Good morning'
-                  : DateTime.now().hour < 18
-                  ? 'Good afternoon'
-                  : 'Good evening',
-              style: TextStyle(fontWeight: FontWeight.w900),
-            ),
-            Text(
-              '$dateLabel, $month ${selectedDate.day}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: isDarkMode ? 'Use light mode' : 'Use dark mode',
-            onPressed: onToggleTheme,
-            icon: Icon(
-              isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-          ),
-          TextButton(onPressed: onSignOut, child: const Text('Sign Out')),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-        children: [
-          if (isLoading)
-            Card(
-              child: Padding(
-                padding: EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    SizedBox(width: 12),
-                    Text('Loading routines from the backend...'),
-                  ],
+            ScreenHeader(
+              kicker:
+                  '${_weekdaysLong[now.weekday - 1]}, ${_monthsShort[now.month - 1]} ${now.day}',
+              title: greeting,
+              actions: [
+                BoldIconButton(
+                  icon: isDarkMode
+                      ? Icons.light_mode_rounded
+                      : Icons.dark_mode_rounded,
+                  tooltip: isDarkMode ? 'Use light mode' : 'Use dark mode',
+                  onPressed: onToggleTheme,
                 ),
-              ),
-            ),
-          if (errorMessage != null)
-            Card(
-              color: const Color(0xFFFEE2E2),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      errorMessage!,
-                      style: TextStyle(color: AppTheme.danger),
-                    ),
-                    TextButton(onPressed: onRetry, child: const Text('Retry')),
-                  ],
+                BoldIconButton(
+                  icon: Icons.logout_rounded,
+                  tooltip: 'Sign out',
+                  onPressed: onSignOut,
                 ),
-              ),
+              ],
             ),
-          if (isLoading || errorMessage != null) const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            BoldBox(
+              color: AppTheme.sunflower,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               child: Row(
-                children: List.generate(7, (index) {
-                  final date = selectedDate
-                      .subtract(Duration(days: selectedDate.weekday - 1))
-                      .add(Duration(days: index));
-                  final isSelected =
-                      date.year == selectedDate.year &&
-                      date.month == selectedDate.month &&
-                      date.day == selectedDate.day;
-                  final shortDay = ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index];
-                  return Expanded(
-                    child: InkWell(
-                      onTap: () => onSelectDate(date),
-                      borderRadius: BorderRadius.circular(10),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.primary
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          todayRoutines.isEmpty
+                              ? 'Nothing planned today'
+                              : left == 0
+                              ? 'All done. Full bloom!'
+                              : '$left left to grow today',
+                          style: const TextStyle(
+                            fontFamily: AppTheme.display,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 19,
+                            color: AppTheme.ink,
+                          ),
                         ),
-                        child: Column(
-                          children: [
-                            Text(
-                              shortDay,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isSelected
-                                    ? Colors.white70
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${date.day}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: isSelected
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 10),
+                        _InkBar(fraction: fraction, color: AppTheme.tomato),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Column(
+                    children: [
+                      Text(
+                        '$doneCount/${todayRoutines.length}',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.display,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 30,
+                          color: AppTheme.ink,
+                          height: 1,
                         ),
                       ),
-                    ),
-                  );
-                }),
+                      const Text(
+                        'DONE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          SkyGardenWidget(
-            routines: todayRoutines,
-            previewHour: _previewHour,
-            onHourChanged: (hour) => setState(() => _previewHour = hour),
-          ),
-          const SizedBox(height: 12),
-          if (!isToday && dayRoutines.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                'Viewing another day. Ticks can only be added for today.',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+            const SizedBox(height: 16),
+            WeekStrip(selectedDate: selectedDate, onSelect: onSelectDate),
+            const SizedBox(height: 16),
+            SkyGardenWidget(
+              routines: todayRoutines,
+              previewHour: _previewHour,
+              onHourChanged: (hour) => setState(() => _previewHour = hour),
+            ),
+            const SizedBox(height: 20),
+            if (isLoading)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: BoldBox(
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Loading routines from the backend...',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: c.text,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+            if (errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: BoldBox(
+                  color: const Color(0xFFFFD6CF),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.wifi_off_rounded, color: AppTheme.ink),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          errorMessage!,
+                          style: const TextStyle(
+                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: onRetry,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.ink,
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            SectionTitle(
+              isToday
+                  ? "Today's routines"
+                  : "${_weekdaysLong[selectedDate.weekday - 1]}'s routines",
+              trailing: Tag(
+                text: '${dayRoutines.length}',
+                color: AppTheme.lilac,
+              ),
             ),
-          if (dayRoutines.isEmpty)
-            Card(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+            if (!isToday && dayRoutines.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Viewing another day. Ticks can only be added for today.',
+                  style: TextStyle(
+                    color: c.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            if (dayRoutines.isEmpty)
+              BoldBox(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 16,
+                ),
                 child: Column(
                   children: [
-                    Icon(Icons.event_available_outlined, size: 40),
-                    SizedBox(height: 8),
+                    const Text('🌱', style: TextStyle(fontSize: 38)),
+                    const SizedBox(height: 8),
                     Text(
                       isToday
                           ? 'No routines scheduled for today'
                           : 'No routines scheduled for this day',
                       textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tap + to plant a new one.',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
+                        color: c.muted,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          for (final routine in dayRoutines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: isToday ? () => onToggle(routine) : null,
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: isToday && routine.done,
-                          onChanged: isToday ? (_) => onToggle(routine) : null,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          activeColor: AppTheme.accent,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${routine.emoji} ${routine.title}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  decoration: isToday && routine.done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: isToday && routine.done
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                      : Theme.of(context).colorScheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Text(
-                                    '${routine.time}${routine.endTime == null ? '' : ' - ${routine.endTime}'}',
-                                    style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  CategoryChip(category: routine.category),
-                                ],
-                              ),
-                              if (routine.deadline != null) ...[
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.flag_outlined,
-                                      size: 14,
-                                      color: AppTheme.warning,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Deadline: ${routine.deadline!.day}/${routine.deadline!.month}/${routine.deadline!.year}',
-                                      style: TextStyle(
-                                        color: AppTheme.warning,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+            for (final routine in dayRoutines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _RoutineTile(
+                  routine: routine,
+                  isToday: isToday,
+                  onToggle: () => onToggle(routine),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: onAdd,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        child: const Icon(Icons.add),
+      floatingActionButton: Tooltip(
+        message: 'Add routine',
+        child: Semantics(
+          button: true,
+          label: 'Add routine',
+          child: BoldBox(
+            color: AppTheme.tomato,
+            radius: 22,
+            padding: EdgeInsets.zero,
+            onTap: onAdd,
+            child: const SizedBox(
+              width: 60,
+              height: 60,
+              child: Icon(Icons.add_rounded, size: 34, color: AppTheme.ink),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _weekdaysLong = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _monthsShort = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+String _shortDate(DateTime d) => '${d.day} ${_monthsShort[d.month - 1]}';
+
+/// Progress bar with an ink outline.
+class _InkBar extends StatelessWidget {
+  const _InkBar({required this.fraction, required this.color});
+  final double fraction;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 16,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: AppTheme.ink, width: 2),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: AnimatedFractionallySizedBox(
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOutCubic,
+            widthFactor: fraction.clamp(0.0, 1.0),
+            heightFactor: 1,
+            child: Container(color: color),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One routine on the Today screen: tap anywhere to tick it.
+class _RoutineTile extends StatelessWidget {
+  const _RoutineTile({
+    required this.routine,
+    required this.isToday,
+    required this.onToggle,
+  });
+
+  final RoutineData routine;
+  final bool isToday;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RM.of(context);
+    final style = CategoryStyle.of(routine.category);
+    final done = isToday && routine.done;
+    return BoldBox(
+      color: done ? c.soft : c.card,
+      padding: const EdgeInsets.all(12),
+      onTap: isToday ? onToggle : null,
+      child: Row(
+        children: [
+          EmojiTile(emoji: routine.emoji, color: style.fill),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  routine.title,
+                  style: TextStyle(
+                    fontFamily: AppTheme.display,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    color: done ? c.muted : c.text,
+                    decoration: done ? TextDecoration.lineThrough : null,
+                    decorationColor: AppTheme.tomato,
+                    decorationThickness: 2.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    Tag(
+                      text: routine.endTime == null
+                          ? routine.time
+                          : '${routine.time} – ${routine.endTime}',
+                      icon: Icons.schedule_rounded,
+                    ),
+                    CategoryChip(category: routine.category),
+                    if (routine.deadline != null)
+                      Tag(
+                        text: 'Due ${_shortDate(routine.deadline!)}',
+                        color: const Color(0xFFFFD6CF),
+                        icon: Icons.flag_rounded,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          CheckBubble(checked: done, onTap: isToday ? onToggle : null),
+        ],
       ),
     );
   }
@@ -1736,9 +1851,10 @@ class ScheduleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
     final isToday = _isSameDay(selectedDate, DateTime.now());
     final dayRoutines = _routinesOn(routines, selectedDate);
-    final month = [
+    const months = [
       'January',
       'February',
       'March',
@@ -1751,198 +1867,177 @@ class ScheduleScreen extends StatelessWidget {
       'October',
       'November',
       'December',
-    ][selectedDate.month - 1];
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
           children: [
-            Text('Schedule', style: TextStyle(fontWeight: FontWeight.w800)),
-            Text(
-              '$month ${selectedDate.year}',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
+            ScreenHeader(
+              kicker: '${months[selectedDate.month - 1]} ${selectedDate.year}',
+              title: 'Schedule',
+            ),
+            WeekStrip(selectedDate: selectedDate, onSelect: onSelectDate),
+            const SizedBox(height: 20),
+            SectionTitle(
+              isToday
+                  ? 'Today’s timeline'
+                  : '${RoutineData.weekdayNames[selectedDate.weekday - 1]} ${selectedDate.day} timeline',
+              trailing: Tag(
+                text: '${dayRoutines.length} items',
+                color: AppTheme.mint,
               ),
             ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              child: Row(
-                children: List.generate(7, (index) {
-                  final date = selectedDate
-                      .subtract(Duration(days: selectedDate.weekday - 1))
-                      .add(Duration(days: index));
-                  final isSelected =
-                      date.day == selectedDate.day &&
-                      date.month == selectedDate.month &&
-                      date.year == selectedDate.year;
-                  final names = [
-                    'Mon',
-                    'Tue',
-                    'Wed',
-                    'Thu',
-                    'Fri',
-                    'Sat',
-                    'Sun',
-                  ];
-                  return Expanded(
-                    child: InkWell(
-                      onTap: () => onSelectDate(date),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.primary
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              names[index],
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isSelected
-                                    ? Colors.white70
-                                    : Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              '${date.day}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: isSelected
-                                    ? Colors.white
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+            if (dayRoutines.isEmpty)
+              BoldBox(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 26,
+                  horizontal: 16,
+                ),
+                child: Column(
+                  children: [
+                    const Text('🗓️', style: TextStyle(fontSize: 34)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Nothing scheduled for this day.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                  );
-                }),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            isToday
-                ? 'Today’s timeline'
-                : '${RoutineData.weekdayNames[selectedDate.weekday - 1]} ${selectedDate.day} timeline',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (dayRoutines.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'Nothing scheduled for this day.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ],
                 ),
               ),
-            ),
-          for (final routine in dayRoutines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 72,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              routine.time,
-                              style: TextStyle(
-                                color: AppTheme.primary,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
+            for (var i = 0; i < dayRoutines.length; i++)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 66,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const SizedBox(height: 10),
+                          Text(
+                            dayRoutines[i].time.replaceAll(
+                              RegExp(r'\s?[AP]M', caseSensitive: false),
+                              '',
                             ),
-                            if (routine.endTime != null)
-                              Text(
-                                routine.endTime!,
-                                style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  fontSize: 11,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 3,
-                        height: 50,
-                        margin: const EdgeInsets.only(right: 12),
-                        decoration: BoxDecoration(
-                          color: routine.done
-                              ? AppTheme.accent
-                              : AppTheme.primary,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              routine.title,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            style: TextStyle(
+                              fontFamily: AppTheme.display,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                              color: c.text,
                             ),
-                            const SizedBox(height: 5),
-                            Row(
-                              children: [
-                                CategoryChip(category: routine.category),
-                                if (routine.deadline != null) ...[
-                                  const SizedBox(width: 8),
+                          ),
+                          Text(
+                            dayRoutines[i].minutesOfDay < 12 * 60 ? 'AM' : 'PM',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1,
+                              color: c.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 20,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 12),
+                          Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: CategoryStyle.of(dayRoutines[i].category)
+                                  .accent,
+                              border: Border.all(color: c.line, width: 2),
+                            ),
+                          ),
+                          Expanded(
+                            child: Container(
+                              width: 3,
+                              color: i == dayRoutines.length - 1
+                                  ? Colors.transparent
+                                  : c.line,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: BoldBox(
+                          color: CategoryStyle.of(dayRoutines[i].category).fill,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
                                   Text(
-                                    'Due ${routine.deadline!.day}/${routine.deadline!.month}',
-                                    style: TextStyle(
-                                      color: AppTheme.warning,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
+                                    dayRoutines[i].emoji,
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      dayRoutines[i].title,
+                                      style: const TextStyle(
+                                        fontFamily: AppTheme.display,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 16,
+                                        color: AppTheme.ink,
+                                      ),
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ],
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  Tag(
+                                    text: dayRoutines[i].endTime == null
+                                        ? dayRoutines[i].time
+                                        : '${dayRoutines[i].time} – ${dayRoutines[i].endTime}',
+                                    color: Colors.white,
+                                    icon: Icons.schedule_rounded,
+                                  ),
+                                  Tag(
+                                    text: dayRoutines[i].category,
+                                    color: Colors.white,
+                                    icon: CategoryStyle.of(
+                                      dayRoutines[i].category,
+                                    ).icon,
+                                  ),
+                                  if (dayRoutines[i].deadline != null)
+                                    Tag(
+                                      text:
+                                          'Due ${_shortDate(dayRoutines[i].deadline!)}',
+                                      color: const Color(0xFFFFD6CF),
+                                      icon: Icons.flag_rounded,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -2012,22 +2107,20 @@ class _TimeScreenState extends State<TimeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
     final minutes = (_remainingSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    final deadlines = widget.routines.where((r) => r.deadline != null).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Focus Time',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+          children: [
+            const ScreenHeader(kicker: 'Deep work', title: 'Focus Time'),
+            BoldBox(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
               child: Column(
                 children: [
                   DropdownButtonFormField<RoutineData>(
@@ -2042,134 +2135,216 @@ class _TimeScreenState extends State<TimeScreen> {
                               ? null
                               : widget.routines.first),
                     isExpanded: true,
+                    borderRadius: BorderRadius.circular(16),
+                    dropdownColor: c.card,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
+                      fontSize: 15,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'Focus on',
-                      prefixIcon: Icon(Icons.assignment_outlined),
+                      prefixIcon: Icon(Icons.center_focus_strong_rounded),
                     ),
                     items: [
                       for (final routine in widget.routines)
                         DropdownMenuItem(
                           value: routine,
                           child: Text(
-                            routine.title,
+                            '${routine.emoji}  ${routine.title}',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
-                    onChanged: (routine) {
-                      setState(() => _selectedTask = routine);
-                    },
+                    onChanged: (routine) =>
+                        setState(() => _selectedTask = routine),
                   ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 22),
                   SizedBox(
-                    width: 220,
-                    height: 220,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 220,
-                          height: 220,
-                          child: CircularProgressIndicator(
-                            value: _remainingSeconds / (25 * 60),
-                            strokeWidth: 10,
-                            backgroundColor: AppTheme.border,
-                            color: AppTheme.primary,
-                          ),
-                        ),
-                        Column(
+                    width: 236,
+                    height: 236,
+                    child: CustomPaint(
+                      painter: _FocusRingPainter(
+                        progress: _remainingSeconds / (25 * 60),
+                        track: c.soft,
+                        line: c.line,
+                      ),
+                      child: Center(
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               '$minutes:$seconds',
                               style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontSize: 42,
-                                fontWeight: FontWeight.w900,
+                                fontFamily: AppTheme.display,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 56,
+                                height: 1,
+                                color: c.text,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
-                            Text(
-                              _isRunning ? 'FOCUSING' : '25 MINUTES',
-                              style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.2,
-                              ),
+                            const SizedBox(height: 8),
+                            Tag(
+                              text: _isRunning ? 'FOCUSING' : '25 MINUTES',
+                              color: _isRunning
+                                  ? AppTheme.mint
+                                  : AppTheme.sunflower,
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   Row(
                     children: [
                       Expanded(
-                        child: FilledButton.icon(
+                        child: BoldButton(
+                          label: _isRunning ? 'Pause' : 'Start',
+                          icon: _isRunning
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: _isRunning
+                              ? AppTheme.sunflower
+                              : AppTheme.tomato,
                           onPressed: _toggleTimer,
-                          icon: Icon(
-                            _isRunning ? Icons.pause : Icons.play_arrow,
-                          ),
-                          label: Text(_isRunning ? 'Pause' : 'Start'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
-                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton(
+                      const SizedBox(width: 12),
+                      BoldIconButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Reset timer',
                         onPressed: _resetTimer,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        child: const Icon(Icons.refresh),
+                        size: 58,
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Upcoming deadlines',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final routine in widget.routines.where(
-            (r) => r.deadline != null,
-          ))
-            Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: const Icon(
-                  Icons.flag_outlined,
-                  color: AppTheme.warning,
+            const SizedBox(height: 22),
+            const SectionTitle('Upcoming deadlines'),
+            if (deadlines.isEmpty)
+              BoldBox(
+                child: Text(
+                  'No deadlines coming up. Nice!',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
                 ),
-                title: Text(routine.title),
-                subtitle: Text(
-                  'Due ${routine.deadline!.day}/${routine.deadline!.month}/${routine.deadline!.year}',
-                ),
-                trailing: Text(
-                  '${routine.durationMinutes} min',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+              ),
+            for (final routine in deadlines)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: BoldBox(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: AppTheme.sunflower,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.ink, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.flag_rounded,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              routine.title,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Due ${routine.deadline!.day}/${routine.deadline!.month}/${routine.deadline!.year}',
+                              style: TextStyle(
+                                color: c.muted,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Tag(
+                        text: '${routine.durationMinutes} min',
+                        color: AppTheme.lilac,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The focus timer ring: an outlined track with a thick tomato arc.
+class _FocusRingPainter extends CustomPainter {
+  _FocusRingPainter({
+    required this.progress,
+    required this.track,
+    required this.line,
+  });
+
+  final double progress;
+  final Color track;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final r = size.width / 2 - 14;
+    const w = 20.0;
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..color = track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w,
+    );
+    final outline = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawCircle(center, r + w / 2, outline);
+    canvas.drawCircle(center, r - w / 2, outline);
+    final sweep = progress.clamp(0.0, 1.0) * math.pi * 2;
+    if (sweep > 0) {
+      final rect = Rect.fromCircle(center: center, radius: r);
+      canvas.drawArc(
+        rect,
+        -math.pi / 2,
+        sweep,
+        false,
+        Paint()
+          ..color = AppTheme.tomato
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w - 2
+          ..strokeCap = StrokeCap.round,
+      );
+      final end = -math.pi / 2 + sweep;
+      final knob = center + Offset(math.cos(end), math.sin(end)) * r;
+      canvas.drawCircle(knob, 13, Paint()..color = AppTheme.sunflower);
+      canvas.drawCircle(knob, 13, outline..strokeWidth = 2.4);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusRingPainter old) =>
+      old.progress != progress || old.track != track || old.line != line;
 }
 
 class AllRoutinesScreen extends StatelessWidget {
@@ -2188,122 +2363,119 @@ class AllRoutinesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('All Routines', style: TextStyle(fontWeight: FontWeight.w800)),
-            Text(
-              '${routines.length} saved routine items',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
-            ),
-          ],
+    final c = RM.of(context);
+    final header = ScreenHeader(
+      kicker: '${routines.length} saved',
+      title: 'All Routines',
+      actions: [
+        BoldButton(
+          label: 'New',
+          icon: Icons.add_rounded,
+          color: AppTheme.sunflower,
+          onPressed: onAdd,
+          expand: false,
+          height: 48,
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('New'),
-            ),
-          ),
-        ],
-      ),
-      body: routines.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+      ],
+    );
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: routines.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.format_list_bulleted_add,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'No saved routines yet',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                    header,
+                    const Spacer(),
+                    BoldBox(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          const Text('🪴', style: TextStyle(fontSize: 44)),
+                          const SizedBox(height: 10),
+                          Text(
+                            'No saved routines yet',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Tap New to add your first routine.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: c.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          BoldButton(
+                            label: 'Add Routine',
+                            icon: Icons.add_rounded,
+                            onPressed: onAdd,
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tap New to add your first routine.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      onPressed: onAdd,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Routine'),
-                    ),
+                    const Spacer(flex: 2),
                   ],
                 ),
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: routines.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final routine = routines[index];
-                final repeatText = routine.repeatDays.length == 7
-                    ? 'Every day'
-                    : routine.repeatDays.take(3).join(', ');
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                routine.title,
-                                style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                '${routine.time}  -  $repeatText',
-                                style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              CategoryChip(category: routine.category),
-                            ],
-                          ),
-                        ),
-                        Column(
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                children: [
+                  header,
+                  for (final routine in routines)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: BoldBox(
+                        padding: const EdgeInsets.all(12),
+                        onTap: () => onEdit(routine),
+                        child: Row(
                           children: [
-                            IconButton(
-                              tooltip: 'Edit',
-                              onPressed: () => onEdit(routine),
-                              icon: const Icon(Icons.edit_outlined),
+                            EmojiTile(
+                              emoji: routine.emoji,
+                              color: CategoryStyle.of(routine.category).fill,
                             ),
-                            IconButton(
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    routine.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontSize: 17),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${routine.time} · ${routine.repeatDays.length == 7 ? 'Every day' : routine.repeatDays.join(', ')}',
+                                    style: TextStyle(
+                                      color: c.muted,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  CategoryChip(category: routine.category),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            BoldIconButton(
+                              icon: Icons.edit_rounded,
+                              tooltip: 'Edit',
+                              size: 40,
+                              onPressed: () => onEdit(routine),
+                            ),
+                            const SizedBox(width: 8),
+                            BoldIconButton(
+                              icon: Icons.delete_rounded,
                               tooltip: 'Delete',
+                              size: 40,
+                              color: const Color(0xFFFFD6CF),
+                              iconColor: AppTheme.ink,
                               onPressed: () async {
                                 final confirmed = await showDialog<bool>(
                                   context: context,
@@ -2323,6 +2495,7 @@ class AllRoutinesScreen extends StatelessWidget {
                                             Navigator.pop(dialogContext, true),
                                         style: FilledButton.styleFrom(
                                           backgroundColor: AppTheme.danger,
+                                          foregroundColor: Colors.white,
                                         ),
                                         child: const Text('Delete'),
                                       ),
@@ -2340,19 +2513,14 @@ class AllRoutinesScreen extends StatelessWidget {
                                   }
                                 }
                               },
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: AppTheme.danger,
-                              ),
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -2397,106 +2565,96 @@ class ProgressScreen extends StatelessWidget {
         ? 0
         : weekly.reduce((a, b) => a + b) ~/ trackedDays;
 
+    final c = RM.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
           children: [
-            Text('Progress', style: TextStyle(fontWeight: FontWeight.w800)),
-            Text(
-              'Completed vs. missed summary',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
+            const ScreenHeader(
+              kicker: 'Completed vs. missed',
+              title: 'Progress',
             ),
-          ],
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _KpiCard(
-                  value: '$done',
-                  label: 'Completed Today',
-                  color: AppTheme.accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _KpiCard(
-                  value: '$missed',
-                  label: 'Missed / Remaining',
-                  color: AppTheme.danger,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "Today's Consistency",
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        '$percent%',
-                        style: TextStyle(
-                          color: AppTheme.accent,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
+            Row(
+              children: [
+                Expanded(
+                  child: _KpiCard(
+                    value: '$done',
+                    label: 'Completed today',
+                    color: AppTheme.mint,
+                    icon: Icons.check_circle_rounded,
                   ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(
-                      value: percent / 100,
-                      minHeight: 9,
-                      backgroundColor: AppTheme.border,
-                      color: AppTheme.accent,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _KpiCard(
+                    value: '$missed',
+                    label: 'Still to do',
+                    color: const Color(0xFFFFC9BC),
+                    icon: Icons.hourglass_bottom_rounded,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            BoldBox(
+              color: AppTheme.sunflower,
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Today's consistency",
+                          style: TextStyle(
+                            fontFamily: AppTheme.display,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                            color: AppTheme.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _InkBar(fraction: percent / 100, color: AppTheme.leaf),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    '$percent%',
+                    style: const TextStyle(
+                      fontFamily: AppTheme.display,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 40,
+                      color: AppTheme.ink,
+                      height: 1,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            const SizedBox(height: 14),
+            BoldBox(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Last 7 Days (Completed %)',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        'Avg $weeklyAverage%',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 12,
+                      Expanded(
+                        child: Text(
+                          'Last 7 days',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
+                      Tag(text: 'Avg $weeklyAverage%', color: AppTheme.lilac),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   SizedBox(
-                    height: 150,
+                    height: 176,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -2505,32 +2663,39 @@ class ProgressScreen extends StatelessWidget {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: FractionallySizedBox(
-                                      heightFactor:
-                                          math.max(weekly[i], 2) / 100,
-                                      widthFactor: 0.55,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.primary,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                                Text(
+                                  '${weekly[i]}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.muted,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 500),
+                                  curve: Curves.easeOutBack,
+                                  height: 120 * math.max(weekly[i], 4) / 100,
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: i == weekly.length - 1
+                                        ? AppTheme.tomato
+                                        : AppTheme.cobalt,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: c.line, width: 2),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
                                 Text(
                                   labels[i],
                                   style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                    fontSize: 11,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: i == weekly.length - 1
+                                        ? c.text
+                                        : c.muted,
                                   ),
                                 ),
                               ],
@@ -2542,8 +2707,8 @@ class ProgressScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -2554,38 +2719,44 @@ class _KpiCard extends StatelessWidget {
     required this.value,
     required this.label,
     required this.color,
+    required this.icon,
   });
 
   final String value;
   final String label;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                color: color,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-              ),
+    return BoldBox(
+      color: color,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppTheme.ink, size: 26),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: AppTheme.display,
+              fontWeight: FontWeight.w800,
+              fontSize: 40,
+              height: 1,
+              color: AppTheme.ink,
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 12,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.ink,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -2661,284 +2832,321 @@ class _AddEditRoutineScreenState extends State<AddEditRoutineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = RM.of(context);
     final isEdit = widget.routine != null;
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 10),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    );
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(
-          isEdit ? 'Edit Routine' : 'Add Routine',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: _showErrorsLive
-                    ? AutovalidateMode.always
-                    : AutovalidateMode.disabled,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextFormField(
-                      key: const Key('routineTitleField'),
-                      controller: _title,
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Routine title is required';
-                        }
-                        return null;
-                      },
-                      decoration: const InputDecoration(
-                        labelText: 'Routine Title',
-                        prefixIcon: Icon(Icons.edit_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Icon',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _showErrorsLive
+              ? AutovalidateMode.always
+              : AutovalidateMode.disabled,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 30),
+            children: [
+              Row(
+                children: [
+                  BoldIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final icon in _icons)
-                          ChoiceChip(
-                            label: Text(
-                              icon,
-                              style: const TextStyle(fontSize: 18),
-                            ),
-                            selected: _emoji == icon,
-                            showCheckmark: false,
-                            onSelected: (_) => setState(() => _emoji = icon),
+                        Text(
+                          isEdit ? 'EDIT' : 'NEW ROUTINE',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.6,
+                            color: c.muted,
                           ),
+                        ),
+                        Text(
+                          isEdit ? 'Edit Routine' : 'Add Routine',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                ],
+              ),
+              label('What do you want to do?'),
+              TextFormField(
+                key: const Key('routineTitleField'),
+                controller: _title,
+                textInputAction: TextInputAction.next,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: c.text,
+                  fontSize: 16,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Routine title is required';
+                  }
+                  return null;
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Routine Title',
+                  hintText: 'e.g. Gym session',
+                  prefixIcon: Icon(Icons.edit_rounded),
+                ),
+              ),
+              label('Pick an icon'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                children: [
+                  for (final icon in _icons)
+                    BoldChoice(
+                      selected: _emoji == icon,
+                      selectedColor: AppTheme.sunflower,
+                      padding: const EdgeInsets.all(9),
+                      onTap: () => setState(() => _emoji = icon),
+                      child: Text(icon, style: const TextStyle(fontSize: 22)),
+                    ),
+                ],
+              ),
+              label('When?'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
                       key: const Key('routineTimeField'),
                       controller: _time,
                       readOnly: true,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: c.text,
+                      ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Scheduled time is required';
+                          return 'Pick a start time';
                         }
                         return null;
                       },
                       onTap: () => _pickTime(_time),
                       decoration: const InputDecoration(
-                        labelText: 'Start Time',
-                        prefixIcon: Icon(Icons.schedule_outlined),
-                        suffixIcon: Icon(Icons.access_time),
+                        labelText: 'Start',
+                        prefixIcon: Icon(Icons.schedule_rounded),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    TextFormField(
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
                       key: const Key('routineEndTimeField'),
                       controller: _endTime,
                       readOnly: true,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: c.text,
+                      ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) return null;
                         final start = RoutineData.parseMinutes(_time.text);
                         final end = RoutineData.parseMinutes(value);
                         if (start != null && end != null && end <= start) {
-                          return 'End time must be after the start time';
+                          return 'Must be after start';
                         }
                         return null;
                       },
                       onTap: () => _pickTime(_endTime),
                       decoration: InputDecoration(
-                        labelText: 'End Time (optional)',
-                        prefixIcon: const Icon(Icons.timelapse_outlined),
+                        labelText: 'End (optional)',
+                        prefixIcon: const Icon(Icons.timelapse_rounded),
                         suffixIcon: _endTime.text.isEmpty
-                            ? const Icon(Icons.access_time)
+                            ? null
                             : IconButton(
                                 tooltip: 'Clear end time',
-                                icon: const Icon(Icons.close),
+                                icon: const Icon(Icons.close_rounded),
                                 onPressed: () =>
                                     setState(() => _endTime.clear()),
                               ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          firstDate: DateTime.now().subtract(
-                            const Duration(days: 365),
+                  ),
+                ],
+              ),
+              label('Repeat on'),
+              Row(
+                children: [
+                  for (final day in _allDays)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                        child: BoldChoice(
+                          selected: _days.contains(day),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          radius: 12,
+                          onTap: () => setState(() {
+                            if (_days.contains(day)) {
+                              _days.remove(day);
+                            } else {
+                              _days.add(day);
+                            }
+                          }),
+                          child: Center(
+                            child: Text(
+                              day,
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
                           ),
-                          lastDate: DateTime.now().add(
-                            const Duration(days: 365 * 2),
-                          ),
-                          initialDate: _deadline ?? DateTime.now(),
-                        );
-                        if (picked != null) {
-                          setState(() => _deadline = picked);
-                        }
-                      },
-                      icon: const Icon(Icons.flag_outlined),
-                      label: Text(
-                        _deadline == null
-                            ? 'Add deadline'
-                            : 'Deadline: ${_deadline!.day}/${_deadline!.month}/${_deadline!.year}',
+                        ),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
+                    ),
+                ],
+              ),
+              label('Category'),
+              Row(
+                children: [
+                  for (final cat in const ['Study', 'Health', 'Personal'])
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: BoldChoice(
+                          selected: _category == cat,
+                          selectedColor: CategoryStyle.of(cat).fill,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          onTap: () => setState(() => _category = cat),
+                          child: Column(
+                            children: [
+                              Icon(
+                                CategoryStyle.of(cat).icon,
+                                size: 22,
+                                color: _category == cat ? AppTheme.ink : c.text,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(cat),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              label('Deadline'),
+              BoldBox(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                color: _deadline == null ? c.card : const Color(0xFFFFD6CF),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime.now().subtract(
+                      const Duration(days: 365),
+                    ),
+                    lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+                    initialDate: _deadline ?? DateTime.now(),
+                  );
+                  if (picked != null) setState(() => _deadline = picked);
+                },
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.flag_rounded,
+                      color: _deadline == null ? c.text : AppTheme.ink,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _deadline == null
+                            ? 'Add a deadline (optional)'
+                            : 'Due ${_deadline!.day}/${_deadline!.month}/${_deadline!.year}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: _deadline == null ? c.text : AppTheme.ink,
+                        ),
                       ),
                     ),
                     if (_deadline != null)
-                      TextButton(
-                        onPressed: () => setState(() => _deadline = null),
-                        child: const Text('Remove deadline'),
-                      ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Repeat Days',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final day in _allDays)
-                          FilterChip(
-                            label: Text(day),
-                            selected: _days.contains(day),
-                            selectedColor: AppTheme.primary,
-                            checkmarkColor: Colors.white,
-                            labelStyle: TextStyle(
-                              color: _days.contains(day)
-                                  ? Colors.white
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            onSelected: (selected) {
-                              setState(() {
-                                if (selected) {
-                                  _days.add(day);
-                                } else {
-                                  _days.remove(day);
-                                }
-                              });
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Category',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(value: 'Study', label: Text('Study')),
-                        ButtonSegment(value: 'Health', label: Text('Health')),
-                        ButtonSegment(
-                          value: 'Personal',
-                          label: Text('Personal'),
+                      GestureDetector(
+                        onTap: () => setState(() => _deadline = null),
+                        child: const Tooltip(
+                          message: 'Remove deadline',
+                          child: Icon(Icons.close_rounded, color: AppTheme.ink),
                         ),
-                      ],
-                      selected: {_category},
-                      onSelectionChanged: (selection) {
-                        setState(() => _category = selection.first);
-                      },
-                    ),
+                      )
+                    else
+                      Icon(Icons.chevron_right_rounded, color: c.text),
                   ],
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {
-              if (!(_formKey.currentState?.validate() ?? false)) {
-                setState(() => _showErrorsLive = true);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please check the highlighted fields'),
-                  ),
-                );
-                return;
-              }
-              if (_days.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Select at least one repeat day'),
-                  ),
-                );
-                return;
-              }
-              final title = _title.text.trim();
-              final endTime = _endTime.text.trim();
-              final start = RoutineData.parseMinutes(_time.text);
-              final end = RoutineData.parseMinutes(endTime);
-              widget.onSave(
-                RoutineData(
-                  id: widget.routine?.id,
-                  endTime: endTime.isEmpty ? null : endTime,
-                  durationMinutes: start != null && end != null
-                      ? end - start
-                      : widget.routine?.durationMinutes ?? 30,
-                  title: title,
-                  time: _time.text.trim().isEmpty
-                      ? '07:00 PM'
-                      : _time.text.trim(),
-                  repeatDays: _days,
-                  category: _category,
-                  done: widget.routine?.done ?? false,
-                  emoji: _emoji,
-                  deadline: _deadline,
-                ),
-              );
-              Navigator.of(context).pop();
-            },
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
-            ),
-            child: const Text('Save Routine'),
-          ),
-          if (widget.onDelete != null) ...[
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () {
-                widget.onDelete?.call();
-                if (Navigator.of(context).canPop()) {
+              const SizedBox(height: 28),
+              BoldButton(
+                label: 'Save Routine',
+                icon: Icons.check_rounded,
+                onPressed: () {
+                  if (!(_formKey.currentState?.validate() ?? false)) {
+                    setState(() => _showErrorsLive = true);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Please check the highlighted fields'),
+                      ),
+                    );
+                    return;
+                  }
+                  if (_days.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Select at least one repeat day'),
+                      ),
+                    );
+                    return;
+                  }
+                  final title = _title.text.trim();
+                  final endTime = _endTime.text.trim();
+                  final start = RoutineData.parseMinutes(_time.text);
+                  final end = RoutineData.parseMinutes(endTime);
+                  widget.onSave(
+                    RoutineData(
+                      id: widget.routine?.id,
+                      endTime: endTime.isEmpty ? null : endTime,
+                      durationMinutes: start != null && end != null
+                          ? end - start
+                          : widget.routine?.durationMinutes ?? 30,
+                      title: title,
+                      time: _time.text.trim().isEmpty
+                          ? '07:00 PM'
+                          : _time.text.trim(),
+                      repeatDays: _days,
+                      category: _category,
+                      done: widget.routine?.done ?? false,
+                      emoji: _emoji,
+                      deadline: _deadline,
+                    ),
+                  );
                   Navigator.of(context).pop();
-                }
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.danger,
-                minimumSize: const Size.fromHeight(48),
+                },
               ),
-              child: const Text('Delete Routine'),
-            ),
-          ],
-        ],
+              if (widget.onDelete != null) ...[
+                const SizedBox(height: 12),
+                BoldButton(
+                  label: 'Delete Routine',
+                  icon: Icons.delete_rounded,
+                  color: const Color(0xFFFFD6CF),
+                  onPressed: () {
+                    widget.onDelete?.call();
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
