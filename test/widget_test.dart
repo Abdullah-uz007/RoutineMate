@@ -11,6 +11,19 @@ import 'package:routinemate/data/schemas/firestore_schema.dart';
 import 'package:routinemate/main.dart';
 import 'package:routinemate/presentation/screens/routine_mate_app.dart';
 
+/// Pumps the app on a phone-sized screen (390 x 844), like a real device.
+Future<void> pumpPhone(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const RoutineMateRoot());
+}
+
+Future<void> tapSignIn(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Sign In'));
+  await tester.tap(find.text('Sign In'));
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -75,17 +88,17 @@ void main() {
       'routinemate_routines': jsonEncode([saved.toJson()]),
     });
 
-    await tester.pumpWidget(const RoutineMateRoot());
-    await tester.tap(find.text('Sign In'));
+    await pumpPhone(tester);
+    await tapSignIn(tester);
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('All Routines'));
+    await tester.tap(find.text('Routines'));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Read 10 pages'), findsWidgets);
   });
 
   testWidgets('RoutineMate welcome screen renders', (tester) async {
-    await tester.pumpWidget(const RoutineMateRoot());
+    await pumpPhone(tester);
 
     expect(find.text('RoutineMate'), findsOneWidget);
     expect(find.text('Welcome Back'), findsOneWidget);
@@ -93,7 +106,7 @@ void main() {
   });
 
   testWidgets('Sign in opens navigable Today screen', (tester) async {
-    await tester.pumpWidget(const RoutineMateRoot());
+    await pumpPhone(tester);
 
     await tester.enterText(
       find.byKey(const Key('emailField')),
@@ -103,20 +116,20 @@ void main() {
       find.byKey(const Key('passwordField')),
       'student123',
     );
-    await tester.tap(find.text('Sign In'));
+    await tapSignIn(tester);
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Today'), findsWidgets);
-    expect(find.text('All Routines'), findsOneWidget);
+    expect(find.text('Routines'), findsOneWidget);
     expect(find.text('Progress'), findsOneWidget);
   });
 
   testWidgets('Empty sign-in fields show validation feedback', (tester) async {
-    await tester.pumpWidget(const RoutineMateRoot());
+    await pumpPhone(tester);
 
     await tester.enterText(find.byKey(const Key('emailField')), '');
     await tester.enterText(find.byKey(const Key('passwordField')), '');
-    await tester.tap(find.text('Sign In'));
+    await tapSignIn(tester);
     await tester.pump();
 
     expect(find.text('University email is required'), findsOneWidget);
